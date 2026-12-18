@@ -1,7 +1,7 @@
 'use strict';
 /* Ma Santé — données gardées sur le téléphone (localStorage). */
 const CLE = 'sante-v1';
-const VERSION = '4.2';
+const VERSION = '4.3';
 const nomAppli = p => /withings/.test(p) ? 'Withings' : /clue/.test(p) ? 'Clue' : /shealth|samsung/.test(p) ? 'Samsung Health' : /google|fit/.test(p) ? 'Google' : p === 'android' ? 'le téléphone' : p.split('.').pop();
 const FATIGUE = [['😄', 'En forme'], ['🙂', 'Bien'], ['😐', 'Moyen'], ['😩', 'Fatiguée'], ['😴', 'Épuisée']];
 if (localStorage.getItem(CLE) && !JSON.parse(localStorage.getItem(CLE)).hc) { const v = JSON.parse(localStorage.getItem(CLE)); v.hc = v.montre; localStorage.setItem(CLE, JSON.stringify(v)); }
@@ -267,6 +267,10 @@ window.recevoirWithings = txt => {
   if (o.etat === 'ok') { D.withings = o; D.withingsEtat = 'ok'; toast(`⌚ Withings : ${o.sommeil.length} nuits, ${o.poids.length} pesées`); }
   else D.withingsEtat = o.etat;
   if (o.etat === 'non' || o.etat === 'refus') D.withings = null;
+  // la connexion envoie parfois deux fois le même code : le second échoue alors que le premier a réussi.
+  // On relit donc une fois avant d'annoncer une erreur.
+  if (o.etat === 'erreur' && !recevoirWithings.essai) { recevoirWithings.essai = true; D.withingsEtat = 'connexion'; setTimeout(() => Sante.withingsLire(), 3000); dessiner(); return; }
+  if (o.etat === 'ok' || o.etat === 'non') recevoirWithings.essai = false;
   if (o.etat === 'erreur') toast('Withings : ' + (o.message || 'lecture impossible'));
   fusion(); sauver(); dessiner();
 };
