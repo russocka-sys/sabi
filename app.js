@@ -1,7 +1,7 @@
 'use strict';
 /* Ma Santé — données gardées sur le téléphone (localStorage). */
 const CLE = 'sante-v1';
-const VERSION = '5.8';
+const VERSION = '5.9';
 const nomAppli = p => /withings/.test(p) ? 'Withings' : /clue/.test(p) ? 'Clue' : /shealth|samsung/.test(p) ? 'Samsung Health' : /google|fit/.test(p) ? 'Google' : p === 'android' ? 'le téléphone' : p.split('.').pop();
 const FATIGUE = [['😄', 'En forme'], ['🙂', 'Bien'], ['😐', 'Moyen'], ['😩', 'Fatiguée'], ['😴', 'Épuisée']];
 if (localStorage.getItem(CLE) && !JSON.parse(localStorage.getItem(CLE)).hc) { const v = JSON.parse(localStorage.getItem(CLE)); v.hc = v.montre; localStorage.setItem(CLE, JSON.stringify(v)); }
@@ -456,7 +456,7 @@ function ecranCycle() {
     <section class="carte"><div class="carte-tete"><div class="pastille" style="background:linear-gradient(135deg,#E8233F,#C2185B)">📊</div><h2>La durée de mes cycles</h2></div>
       <div style="padding:0 10px">${g || '<p class="petit">Ajoutez au moins deux débuts de règles pour voir vos cycles.</p>'}</div>${g ? '<p class="petit">Chaque barre = un de vos cycles, daté de son premier jour. À gauche : le nombre de jours.</p>' : ''}</section>
     <section class="carte"><div class="carte-tete"><div class="pastille" style="background:linear-gradient(135deg,#FF4F8B,#2E7BFF)">🗓️</div><h2>Mes dates</h2></div>
-      <div class="liste" style="padding:0 16px 14px">${evts.map(e => `<div class="ligne"><span>${e.t === 'r' ? '🩸 Règles' : '🥚 Ovulation'} · ${new Date(e.d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}</span><button class="nb" data-cysup="${e.t}${cle(new Date(e.d))}">retirer</button></div>`).join('') || '<p class="petit">Aucune date.</p>'}</div></section>`;
+      <div class="liste" style="padding:0 16px 14px">${evts.map(e => `<div class="ligne"><span>${e.t === 'r' ? '🩸 Règles' : '🥚 Ovulation'}</span><input type="date" class="cydate" data-cymod="${e.t}${cle(new Date(e.d))}" value="${cle(new Date(e.d))}" max="${auj()}"><button class="nb" data-cysup="${e.t}${cle(new Date(e.d))}">retirer</button></div>`).join('') || '<p class="petit">Aucune date.</p>'}</div></section>`;
 }function carteMesures(k) {
   const pj = {}; ((D.montre && D.montre.poids) || []).forEach(p => pj[cle(new Date(p.t))] = p.kg); D.poids.forEach(p => pj[p.jour] = p.kg);
   const tj = ((D.montre && D.montre.temp) || []).filter(t => cle(new Date(t.t)) === k && t.v != null).pop();
@@ -856,7 +856,23 @@ document.addEventListener('visibilitychange', () => {
 dessiner();
 try { fusion(); sauver(); dessiner(); } catch (e) {}
 if (window.Sante) { Sante.montreLire(365); if (Sante.withingsLire) Sante.withingsLire(); }
-$('#micro').addEventListener('click', () => { if (window.Sante && Sante.dicter) Sante.dicter(); else window.recevoirDictee(prompt('Phrase (essai sur ordinateur)') || ''); });
+// Modifier une date de règles / ovulation
+$('#ecran').addEventListener('change', e => {
+  const i = e.target.closest('[data-cymod]'); if (!i || !i.value) return;
+  const t = i.dataset.cymod[0], k = i.dataset.cymod.slice(1), cleL = t === 'r' ? 'regles' : 'ovuls';
+  D[cleL] = [...new Set((D[cleL] || []).filter(x => x !== k).concat(i.value))].sort(); sauver(); dessiner(); toast('Date modifiée');
+});
+// Micro : on peut le déplacer en le faisant glisser ; sa place est gardée
+(() => {
+  const m = $('#micro'); let dep = null, bouge = false;
+  try { const p = JSON.parse(localStorage.getItem('sante-micro')); if (p) { m.style.left = p.x + 'px'; m.style.top = p.y + 'px'; m.style.right = 'auto'; m.style.bottom = 'auto'; } } catch (e) {}
+  m.addEventListener('pointerdown', e => { dep = [e.clientX, e.clientY, m.offsetLeft, m.offsetTop]; bouge = false; m.setPointerCapture(e.pointerId); });
+  m.addEventListener('pointermove', e => { if (!dep) return; const dx = e.clientX - dep[0], dy = e.clientY - dep[1]; if (!bouge && Math.hypot(dx, dy) < 8) return; bouge = true;
+    const x = Math.max(4, Math.min(innerWidth - m.offsetWidth - 4, dep[2] + dx)), y = Math.max(4, Math.min(innerHeight - m.offsetHeight - 70, dep[3] + dy));
+    m.style.left = x + 'px'; m.style.top = y + 'px'; m.style.right = 'auto'; m.style.bottom = 'auto'; });
+  m.addEventListener('pointerup', () => { if (bouge) localStorage.setItem('sante-micro', JSON.stringify({ x: m.offsetLeft, y: m.offsetTop })); dep = null; });
+  m.addEventListener('click', e => { if (bouge) { bouge = false; return; } if (window.Sante && Sante.dicter) Sante.dicter(); else window.recevoirDictee(prompt('Phrase (essai sur ordinateur)') || ''); });
+})();
 $('#cal').addEventListener('click', e => {
   const b = e.target.closest('button,#calFermer'); if (!b) return;
   if (b.id === 'calFermer') { calOuvert = false; dessiner(); }
