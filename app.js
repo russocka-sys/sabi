@@ -1,7 +1,7 @@
 'use strict';
 /* Ma Santé — données gardées sur le téléphone (localStorage). */
 const CLE = 'sante-v1';
-const VERSION = '4.5';
+const VERSION = '4.9';
 const nomAppli = p => /withings/.test(p) ? 'Withings' : /clue/.test(p) ? 'Clue' : /shealth|samsung/.test(p) ? 'Samsung Health' : /google|fit/.test(p) ? 'Google' : p === 'android' ? 'le téléphone' : p.split('.').pop();
 const FATIGUE = [['😄', 'En forme'], ['🙂', 'Bien'], ['😐', 'Moyen'], ['😩', 'Fatiguée'], ['😴', 'Épuisée']];
 if (localStorage.getItem(CLE) && !JSON.parse(localStorage.getItem(CLE)).hc) { const v = JSON.parse(localStorage.getItem(CLE)); v.hc = v.montre; localStorage.setItem(CLE, JSON.stringify(v)); }
@@ -81,16 +81,14 @@ function ecranJour() {
   const salut = h < 12 ? 'Bonjour Anne ☀️' : h < 18 ? 'Bon après-midi Anne 🌿' : 'Bonsoir Anne 🌙';
   let html = `<header class="tete"><div class="sous">${salut}</div><h1>Ma journée santé</h1>
     <div class="jours"><button data-j="-1">‹</button><button class="date" id="calOuvrir">📅 ${titreJour}</button><button data-j="1" ${jour === auj() ? 'style="visibility:hidden"' : ''}>›</button></div>${ecg}</header>
-    ${carteDictee()}<section class="resume">${CATS.map(c => anneau(c, du.filter(e => e.cat === c.id).length, c.id === 'boire' ? 5 : c.id === 'medoc' ? 1 : 2)).join('')}</section>`;
+    ${carteDictee()}`;
   const fat = D.fatigue[jour];
   html += `<section class="carte fatigue"><div class="carte-tete"><div class="pastille" style="background:linear-gradient(135deg,#FFB830,#FF4F8B,#7B5CFF)">🔋</div><h2>Ma fatigue</h2>
     <span class="nb" style="background:#FFF0F5;color:#E0306C">${fat ? FATIGUE[fat - 1][1] : 'à noter'}</span></div>
     <div class="jauge"><div class="piste"><div class="curseur" style="left:${fat ? (fat - 1) * 25 : -100}%"></div></div>
     <div class="niveaux">${FATIGUE.map((f, i) => `<button data-fat="${i + 1}" class="${fat === i + 1 ? 'choisi' : ''}"><span>${f[0]}</span>${f[1]}</button>`).join('')}</div></div></section>`;
   const ch = coucher(jour), ec = D.ecran.jours[jour];
-  html += `<section class="carte nuit"><div class="carte-tete"><div class="pastille" style="background:linear-gradient(135deg,#1F3A93,#7B5CFF)">🛏️</div><h2>Ma nuit</h2></div>
-    <div class="duo un"><div><small>Couchée ${jour === auj() ? 'hier soir' : 'la veille'}</small><b>${ch ? hhmm(ch) : '—'}</b></div>
-</div></section>${carteCycle()}`;
+  html += carteNuit(jour) + carteCycle();
   const tous = [...new Set(D.entrees.map(e => e.nom))];
   for (const c of CATS) {
     const pris = du.filter(e => e.cat === c.id);
@@ -122,12 +120,32 @@ function ecranPoids() {
   <section class="grand"><div class="val">${der ? der.kg.toFixed(1).replace('.', ',') : '—'} <small>kg</small></div>${tend}
     <div class="saisie"><button class="pm" data-pm="-0.1">−</button><input id="kg" inputmode="decimal" value="${v.toFixed(1).replace('.', ',')}"><button class="pm" data-pm="0.1">+</button></div>
     <button class="btn" id="noterPoids">Noter mon poids du jour</button></section>`;
-  if (P.length > 1) html += `<section class="carte"><div class="carte-tete"><div class="pastille" style="background:linear-gradient(135deg,#2ECC8F,#3BA7FF)">📈</div><h2>Mon évolution</h2></div><div class="graph">${courbe(P.slice(-365))}</div></section>`;
+  if (P.length > 1) html += `<section class="carte"><div class="carte-tete"><div class="pastille" style="background:linear-gradient(135deg,#2ECC8F,#3BA7FF)">📈</div><h2>Mon évolution</h2></div><div class="periodes nv">${[[30, '1 mois'], [90, '3 mois'], [180, '6 mois'], [365, '1 an'], [0, 'Tout']].map(([n, l]) => `<button data-pdur="${n}" class="${n === poidsDur ? 'choisi' : ''}">${l}</button>`).join('')}</div><div class="graph">${courbe(poidsDur ? P.filter(p => p.jour > aJour(auj(), -poidsDur)) : P)}</div></section>`;
   if (P.length) html += `<section class="carte"><div class="carte-tete"><div class="pastille" style="background:linear-gradient(135deg,#3BA7FF,#7B5CFF)">🗓️</div><h2>Mes pesées</h2></div><div class="liste">${P.slice(-15).reverse().map(p =>
     `<div class="ligne"><span>${new Date(p.jour + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' })}</span><span><b>${p.kg.toFixed(1).replace('.', ',')} kg</b>${p.montre ? '<small>⌚</small>' : `<button data-supprpoids="${p.jour}">✕</button>`}</span></div>`).join('')}</div></section>`;
   return html;
 }
+let poidsDur = 90;
+// Courbe de poids avec axes : dates en bas (axe du temps réel), kilos à gauche
+function courbeAxes(P) {
+  const W = 340, H = 200, g = 38, d = 10, haut = 10, bas = 24;
+  const t0 = new Date(P[0].jour + 'T12:00').getTime(), t1 = new Date(P[P.length - 1].jour + 'T12:00').getTime() || t0 + 1;
+  const kg = P.map(p => p.kg); let lo = Math.min(...kg), hi = Math.max(...kg); const mg = Math.max(.3, (hi - lo) * .15); lo -= mg; hi += mg;
+  const x = t => g + (t - t0) / Math.max(1, t1 - t0) * (W - g - d), y = v => haut + (hi - v) / (hi - lo) * (H - haut - bas);
+  let s = [0, 1, 2, 3, 4].map(i => lo + (hi - lo) * i / 4).map(v => `<line x1="${g}" x2="${W - d}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}" stroke="#EEE6F2"/><text x="${g - 4}" y="${(y(v) + 3).toFixed(1)}" text-anchor="end" font-size="8.5" fill="#7A7090">${virg(v, 1)}</text>`).join('');
+  const jours = (t1 - t0) / 864e5, n = 5;
+  for (let i = 0; i <= n; i++) { const t = t0 + (t1 - t0) * i / n; s += `<text x="${x(t).toFixed(1)}" y="${H - 8}" text-anchor="middle" font-size="8.5" fill="#7A7090">${new Date(t).toLocaleDateString('fr-FR', jours > 200 ? { month: 'short', year: '2-digit' } : { day: 'numeric', month: 'numeric' })}</text>`; }
+  s += `<text x="4" y="9" font-size="8.5" fill="#7A7090">kg</text>`;
+  const pts = P.map(p => [x(new Date(p.jour + 'T12:00').getTime()), y(p.kg), p]);
+  s += `<polyline points="${pts.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ')}" fill="none" stroke="#2EA8C9" stroke-width="1.4" stroke-linejoin="round"/>`;
+  s += pts.map(p => `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="1.3" fill="#2EA8C9"><title>${new Date(p[2].jour + 'T12:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })} : ${virg(p[2].kg, 1)} kg</title></circle>`).join('');
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%">${s}</svg>`;
+}
 function courbe(P) {
+  if (P.length < 2) return '<p class="petit">Pas assez de pesées sur cette période.</p>';
+  return courbeAxes(P);
+}
+function courbeAncienne(P) {
   const W = 340, H = 190, m = 26, kg = P.map(p => p.kg), lo = Math.min(...kg) - 0.5, hi = Math.max(...kg) + 0.5;
   const x = i => m + i * (W - 2 * m) / (P.length - 1), y = k => H - m - (k - lo) / (hi - lo) * (H - 2 * m);
   const pts = P.map((p, i) => `${x(i).toFixed(1)},${y(p.kg).toFixed(1)}`);
@@ -155,7 +173,7 @@ function ecranMontre() {
   const sc = ok && M.autorisees === M.total;
   html += `<section class="carte connexions" style="margin-top:-52px;position:relative;z-index:2"><div class="carte-tete"><h2>État des connexions</h2></div>
     ${ligne('🔗', 'Santé Connect', !M ? 'vérification…' : M.etat === 'absent' ? 'indisponible' : sc ? 'connectée' : ok ? `connectée en partie (${M.autorisees}/${M.total})` : 'pas connectée', sc, sc ? '' : `<button class="cx-b" id="autoriser">Connecter</button>`)}
-    ${ligne('⌚', 'Compte Withings', D.withingsEtat === 'ok' ? ('connecté · ' + (D.withings ? D.withings.poids.length + ' pesées, ' + D.withings.temp.length + ' températures, ' + D.withings.sommeil.length + ' nuits' : 'lecture…')) : D.withingsEtat === 'connexion' ? 'connexion en cours…' : D.withingsEtat === 'erreur' ? 'erreur, reconnectez' : 'pas connecté', D.withingsEtat === 'ok', D.withingsEtat === 'ok' ? '' : '<button class="cx-b" id="wConnecter">Connecter</button>')}
+    ${ligne('⌚', 'Compte Withings', D.withingsEtat === 'ok' ? ('connecté · ' + (D.withings ? D.withings.poids.length + ' pesées, ' + D.withings.temp.length + ' températures, ' + D.withings.sommeil.length + ' nuits' : 'lecture…')) : D.withingsEtat === 'connexion' ? 'connexion en cours…' : D.withingsEtat === 'erreur' ? 'erreur : ' + (D.withingsMsg || '') + ' · reconnectez' : 'pas connecté', D.withingsEtat === 'ok', D.withingsEtat === 'ok' ? '' : '<button class="cx-b" id="wConnecter">Connecter</button>')}
     <div style="padding:4px 16px 14px"><button class="btn violet" id="actualiser">Tout synchroniser maintenant</button></div>
     <p class="petit">Version ${VERSION} · ${ok ? 'ont écrit dans Santé Connect : ' + (orig.map(nomAppli).join(', ') || 'personne') : ''}</p></section>`;
   if (!ok) return html;
@@ -174,20 +192,7 @@ function ecranMontre() {
   const jCycle = derDebut ? Math.floor((Date.now() - derDebut) / 864e5) + 1 : null;
 
   html += `<section class="tuiles" style="margin-top:16px">
-    <div class="tuile"><div class="k">😴 Dernière nuit</div><div class="v">${derNuit ? dur(totalNuit(derNuit)).replace(' h ', '<small> h </small>') : '—'}</div></div>
     <div class="tuile"><div class="k">🌡️ Température</div><div class="v">${derT ? derT.v.toFixed(2).replace('.', ',') + '<small> °C</small>' : derPeau ? (derPeau.ecart > 0 ? '+' : '') + derPeau.ecart.toFixed(2).replace('.', ',') + '<small> °C écart</small>' : '—'}</div></div></section>`;
-
-  // Barres des 7 dernières nuits
-  const sept = [...Array(7)].map((_, i) => aJour(auj(), i - 6));
-  const maxN = Math.max(9 * 36e5, ...sept.map(totalNuit));
-  html += `<section class="carte"><div class="carte-tete"><div class="pastille" style="background:linear-gradient(135deg,#7B5CFF,#3BA7FF)">🌙</div><h2>Mes 7 nuits</h2></div>
-    <div class="barres">${sept.map(k => {
-      const ss = nuits[k] || []; const tot = totalNuit(k); const parts = {};
-      ss.forEach(s => s.etapes.length ? s.etapes.forEach(e => parts[e.t] = (parts[e.t] || 0) + e.f - e.d) : parts[2] = (parts[2] || 0) + s.f - s.d);
-      return `<div class="b"><span>${tot ? (tot / 36e5).toFixed(1).replace('.', ',') : ''}</span><div class="col" style="height:${Math.max(3, tot / maxN * 100)}%;background:${tot ? 'none' : '#EEE'}">${
-        Object.entries(parts).map(([t, ms]) => `<div style="height:${ms / tot * 100}%;background:${(ETAPES[t] || ETAPES[2])[1]}"></div>`).join('')}</div>${new Date(k + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'narrow' })}</div>`;
-    }).join('')}</div>
-    <div class="legende"><span><i style="background:#4B32C8"></i>Profond</span><span><i style="background:#9C8CFF"></i>Léger</span><span><i style="background:#3BA7FF"></i>Paradoxal</span><span><i style="background:#FFB830"></i>Éveil</span></div></section>`;
 
   // Cycle : roue (retirée de l'onglet Montre, le cycle est dans Ma journée)
   if (false) {
@@ -212,6 +217,98 @@ function ecranMontre() {
   return html;
 }
 // Heure du coucher de la nuit qui précède le jour k (en heures : 23,5 = 23 h 30 ; 25 = 1 h)
+/* ---------- Ma nuit (Ma journée) : tout le détail Withings, vue nuit / semaine / mois ---------- */
+let nuitVue = 'nuit';
+function nuitsParJour() {
+  const n = {};
+  ((D.montre && D.montre.sommeil) || []).forEach(s => { const k = cle(new Date(s.f)); (n[k] = n[k] || []).push(s); });
+  return n;
+}
+function detailNuit(ss) {
+  const ph = { 5: 0, 4: 0, 6: 0, 1: 0, 2: 0 }; let info = null;
+  ss.forEach(s => { if (s.info) info = s.info; (s.etapes && s.etapes.length ? s.etapes : [{ t: 2, d: s.d, f: s.f }]).forEach(e => { const t = [5, 4, 6, 1].includes(+e.t) ? +e.t : (+e.t === 7 ? 1 : 2); ph[t] += e.f - e.d; }); });
+  const d = Math.min(...ss.map(s => s.d)), f = Math.max(...ss.map(s => s.f));
+  const dort = ph[5] + ph[4] + ph[6] + ph[2];
+  return { d, f, ph, dort, info };
+}
+const hm = ms => { const m = Math.round(ms / 6e4); return `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`; };
+const PH = [[5, 'Profond', '#4B32C8'], [4, 'Léger', '#9C8CFF'], [6, 'Paradoxal', '#3BA7FF'], [2, 'Sommeil', '#B7AEF0'], [1, 'Éveil', '#FFB830']];
+function carteNuit(k) {
+  const N = nuitsParJour();
+  const onglets = `<div class="periodes nv">${[['nuit', 'Nuit'], ['semaine', 'Semaine'], ['mois', 'Mois']].map(([v, l]) => `<button data-nv="${v}" class="${nuitVue === v ? 'choisi' : ''}">${l}</button>`).join('')}</div>`;
+  let corps = '';
+  if (nuitVue === 'nuit') {
+    const ss = N[k];
+    if (!ss) corps = `<p class="petit">Pas de nuit enregistrée par la montre pour ce jour.</p>`;
+    else {
+      const n = detailNuit(ss), i = n.info || {}, tot = Object.values(n.ph).reduce((a, b) => a + b, 0) || 1;
+      const ligne = (l, v) => v == null || v === '' ? '' : `<div class="ligne"><span>${l}</span><b>${v}</b></div>`;
+      corps = `<div class="duo"><div><small>Couchée</small><b>${new Date(n.d).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</b></div><div><small>Levée</small><b>${new Date(n.f).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</b></div><div><small>Sommeil</small><b>${hm(n.dort)}</b></div></div>
+        <div class="phases">${PH.filter(p => n.ph[p[0]]).map(p => `<i style="width:${n.ph[p[0]] / tot * 100}%;background:${p[2]}"></i>`).join('')}</div>
+        <div class="liste">${PH.filter(p => n.ph[p[0]]).map(p => ligne(`<i class="pt" style="background:${p[2]}"></i>${p[1]}`, hm(n.ph[p[0]]))).join('')}
+        ${ligne('Temps au lit', i.total_timeinbed ? hm(i.total_timeinbed * 1000) : hm(n.f - n.d))}
+        ${ligne('Endormissement', i.durationtosleep != null ? Math.round(i.durationtosleep / 60) + ' min' : null)}
+        ${ligne('Réveils', i.wakeupcount)}
+        ${ligne('Efficacité', i.sleep_efficiency != null ? Math.round(i.sleep_efficiency * (i.sleep_efficiency <= 1 ? 100 : 1)) + ' %' : null)}
+        ${ligne('Score de sommeil', i.sleep_score)}
+        ${ligne('Cœur moyen', i.hr_average ? i.hr_average + ' bpm' : null)}
+        ${ligne('Cœur minimum', i.hr_min ? i.hr_min + ' bpm' : null)}
+        ${ligne('Respiration', i.rr_average ? i.rr_average + ' /min' : null)}</div>`;
+    }
+  } else {
+    const nb = nuitVue === 'semaine' ? 7 : 30, js = [...Array(nb)].map((_, i) => aJour(k, i - nb + 1));
+    const W = 340, H = 180, g = 30, haut = 10, bas = 22, bw = (W - g - 6) / nb;
+    const ns = js.map(j => N[j] ? detailNuit(N[j]) : null), max = Math.max(10 * 36e5, ...ns.map(n => n ? Object.values(n.ph).reduce((a, b) => a + b, 0) : 0));
+    const y = ms => H - bas - ms / max * (H - haut - bas);
+    let svg = [0, 2, 4, 6, 8, 10, 12].filter(h => h * 36e5 <= max).map(h => `<line x1="${g}" x2="${W - 6}" y1="${y(h * 36e5)}" y2="${y(h * 36e5)}" stroke="#EEE6F2"/><text x="${g - 4}" y="${y(h * 36e5) + 3}" text-anchor="end" font-size="8.5" fill="#7A7090">${h} h</text>`).join('');
+    ns.forEach((n, i) => {
+      const x = g + i * bw + bw * .15, w = bw * .7; let base = H - bas;
+      if (n) PH.forEach(p => { const v = n.ph[p[0]]; if (!v) return; const h = v / max * (H - haut - bas); base -= h; svg += `<rect x="${x.toFixed(1)}" y="${base.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" fill="${p[2]}"><title>${new Date(js[i] + 'T12:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })} · ${p[1]} ${hm(v)} · sommeil ${hm(n.dort)}</title></rect>`; });
+      if (nb === 7 || i % 5 === (nb - 1) % 5) svg += `<text x="${(x + w / 2).toFixed(1)}" y="${H - 8}" text-anchor="middle" font-size="8.5" fill="#7A7090">${new Date(js[i] + 'T12:00').toLocaleDateString('fr-FR', nb === 7 ? { weekday: 'short', day: 'numeric' } : { day: 'numeric', month: 'numeric' })}</text>`;
+    });
+    corps = `<svg viewBox="0 0 ${W} ${H}" style="width:100%">${svg}</svg>
+      <div class="legende">${PH.map(p => `<span><i style="background:${p[2]}"></i>${p[1]}</span>`).join('')}</div>
+      <div class="liste" style="max-height:260px;overflow:auto">${js.slice().reverse().map((j, r) => { const n = ns[nb - 1 - r]; return n ? `<div class="ligne"><span>${new Date(j + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' })} · ${new Date(n.d).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })} → ${new Date(n.f).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</span><b>${hm(n.dort)}</b></div>` : ''; }).join('')}</div>`;
+  }
+  return `<section class="carte nuit"><div class="carte-tete"><div class="pastille" style="background:linear-gradient(135deg,#1F3A93,#7B5CFF)">🛏️</div><h2>Ma nuit</h2></div>${onglets}${corps}</section>`;
+}
+/* ---------- Onglet Calendrier : règles, jour du cycle, accès à chaque journée ---------- */
+let calTab = null, calJour = null;
+function ecranCalendrier() {
+  if (!calTab) calTab = auj().slice(0, 7);
+  if (!calJour) calJour = auj();
+  const [a, m] = calTab.split('-').map(Number), premier = new Date(a, m - 1, 1), nb = new Date(a, m, 0).getDate();
+  const decal = (premier.getDay() + 6) % 7, regles = joursRegles(), { debuts, moy } = infosCycle();
+  const dr = (D.cycleInfo && D.cycleInfo.regles) || 5;
+  // règles prévues : à partir du dernier début, tous les « moy » jours
+  const prevues = new Set(); const der = debuts[debuts.length - 1];
+  if (der) for (let c = 1; c <= 6; c++) { const d0 = cle(new Date(der + c * moy * 864e5)); if (d0 > auj()) for (let i = 0; i < dr; i++) prevues.add(aJour(d0, i)); }
+  const cases = [];
+  for (let i = 0; i < decal; i++) cases.push('<span></span>');
+  for (let d = 1; d <= nb; d++) {
+    const k = `${a}-${pad(m)}-${pad(d)}`, h = hormones(k);
+    const repas = D.entrees.some(e => e.jour === k), sport = D.sport.some(s => s.jour === k);
+    cases.push(`<button data-cj2="${k}" class="${k === calJour ? 'choisi' : ''} ${k === auj() ? 'auj' : ''} ${regles.has(k) ? 'regles' : prevues.has(k) ? 'prevue' : ''}">
+      <b>${d}</b><small>${h && h.j <= 45 ? 'J' + h.j : ''}</small><i>${repas ? '<b style="background:#2ECC8F"></b>' : ''}${sport ? '<b style="background:#FF7A59"></b>' : ''}${D.fatigue[k] ? `<b style="background:${FATIGUE_COUL[D.fatigue[k] - 1]}"></b>` : ''}</i></button>`);
+  }
+  const k = calJour, h = hormones(k), estRegle = regles.has(k), estDebut = (D.regles || []).includes(k);
+  const dl = new Date(k + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+  return `<header class="tete calendrier"><div class="sous">Mon cycle et mes journées</div><h1>Calendrier</h1>${ecg}</header>
+    <section class="carte calt">
+      <div class="cal-tete"><button data-ctm="-1">‹</button><b>${premier.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })}</b><button data-ctm="1">›</button></div>
+      <div class="cal-grille">${['L', 'M', 'M', 'J', 'V', 'S', 'D'].map(j => `<em>${j}</em>`).join('')}${cases.join('')}</div>
+      <div class="legende"><span><i style="background:#FF4F8B"></i>règles</span><span><i style="background:#FFD0E0"></i>règles prévues</span><span><i style="background:#2ECC8F"></i>repas</span><span><i style="background:#FF7A59"></i>sport</span></div>
+    </section>
+    <section class="carte"><div class="carte-tete"><div class="pastille" style="background:linear-gradient(135deg,#FF4F8B,#C2185B)">🌸</div><h2>${joli(dl)}</h2></div>
+      <p class="petit" style="margin:0 16px">${h ? `Jour ${h.j} du cycle · phase ${phaseDuJour(k)}` : 'Jour du cycle inconnu : notez un début de règles.'}</p>
+      <div style="padding:10px 16px;display:grid;gap:8px">
+        <button class="btn ${estDebut ? 'violet' : ''}" data-cdebut="${k}">🩸 ${estDebut ? 'Début des règles ✓ (retirer)' : 'Mes règles commencent ce jour'}</button>
+        ${estDebut ? '' : `<button class="btn" data-cregle="${k}">${estRegle ? 'Pas de règles ce jour' : 'Règles ce jour aussi'}</button>`}
+        ${k <= auj() ? `<button class="btn" data-cvoir="${k}">🍽️ Ouvrir cette journée (repas, médicaments, fatigue)</button>` : ''}
+      </div>
+      <div class="cyc"><label>Mes règles durent<span><button data-cdr="-1">−</button><b>${dr} j</b><button data-cdr="1">+</button></span></label></div>
+      <p class="petit">Cycle moyen : ${moy} jours${debuts.length > 1 ? ` (calculé sur ${debuts.length} débuts de règles)` : ''}.</p></section>`;
+}
 function coucher(k) {
   const s = (D.montre && D.montre.sommeil || []).filter(n => cle(new Date(n.f)) === k && new Date(n.d).getHours() >= 17 || cle(new Date(n.f)) === k && new Date(n.d).getHours() < 6);
   if (!s.length) return null;
@@ -271,6 +368,7 @@ window.recevoirWithings = txt => {
   // On relit donc une fois avant d'annoncer une erreur.
   if (o.etat === 'erreur' && !recevoirWithings.essai) { recevoirWithings.essai = true; D.withingsEtat = 'connexion'; setTimeout(() => Sante.withingsLire(), 3000); dessiner(); return; }
   if (o.etat === 'ok' || o.etat === 'non') recevoirWithings.essai = false;
+  D.withingsMsg = o.etat === 'erreur' ? (o.message || 'lecture impossible') : '';
   if (o.etat === 'erreur') toast('Withings : ' + (o.message || 'lecture impossible'));
   fusion(); sauver(); dessiner();
 };
@@ -348,7 +446,9 @@ function courbesHormones(serie, x) {
   }).join('');
 }
 function joursRegles() {
-  const M = D.montre, s = new Set(D.regles || []);
+  const M = D.montre, s = new Set(), dr = (D.cycleInfo && D.cycleInfo.regles) || 5;
+  (D.regles || []).forEach(k => { for (let i = 0; i < dr; i++) s.add(aJour(k, i)); });
+  (D.reglesOui || []).forEach(k => s.add(k)); (D.reglesNon || []).forEach(k => s.delete(k));
   if (!M || !M.cycle) return s;
   M.cycle.forEach(c => {
     if (c.k === 'regles') for (let t = c.d; t <= c.f; t += 864e5) s.add(cle(new Date(t)));
@@ -391,7 +491,8 @@ function ecranBilan() {
       <svg viewBox="0 0 ${W} ${H}"><defs><linearGradient id="${coul.slice(1)}" x1="0" x2="1"><stop offset="0" stop-color="${coul}"/><stop offset="1" stop-color="${coul2}"/></linearGradient></defs>${bandes(H)}${trace}</svg></div>`;
   }
   // Graphique complet : axe des jours (x), axe des valeurs avec l'unité (y), légende
-  const datesX = (H, g) => jours.map((k, i) => i % 7 === (jours.length - 1) % 7 ? `<line x1="${gx(i, g)}" x2="${gx(i, g)}" y1="6" y2="${H - 18}" stroke="#EEE6F2"/><text x="${gx(i, g)}" y="${H - 5}" text-anchor="middle" font-size="8.5" fill="#7A7090">${new Date(k + 'T12:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'numeric' })}</text>` : '').join('');
+  const datesX = (H, g) => jours.map((k, i) => i % pas === (jours.length - 1) % pas ? `<line x1="${gx(i, g)}" x2="${gx(i, g)}" y1="6" y2="${H - 18}" stroke="#EEE6F2"/><text x="${gx(i, g)}" y="${H - 5}" text-anchor="middle" font-size="8.5" fill="#7A7090">${new Date(k + 'T12:00').toLocaleDateString('fr-FR', jours.length > 120 ? { month: 'short' } : { day: 'numeric', month: 'numeric' })}</text>` : '').join('');
+  const pas = Math.max(7, Math.ceil(jours.length / 6));
   const gx = (i, g) => g + i * (W - g - 8) / (jours.length - 1);
   function graphe(titre, e, serie, coul, unite, dec) {
     const H = 170, g = 40, vals = serie.filter(v => v != null);
@@ -401,7 +502,7 @@ function ecranBilan() {
     const graduations = [0, 1, 2, 3].map(n => lo + (hi - lo) * n / 3).map(v => `<line x1="${g}" x2="${W - 8}" y1="${y(v)}" y2="${y(v)}" stroke="#EEE6F2"/><text x="${g - 4}" y="${y(v) + 3}" text-anchor="end" font-size="8.5" fill="#7A7090">${virg(v, dec)}</text>`).join('');
     const regl = jours.map((k, i) => regles.has(k) ? `<rect x="${gx(i, g) - (W - g - 8) / jours.length / 2}" y="8" width="${(W - g - 8) / jours.length + .5}" height="${H - 30}" fill="#FF4F8B" opacity=".12"/>` : '').join('');
     const pts = serie.map((v, i) => v == null ? null : [gx(i, g), y(v), v, jours[i]]).filter(Boolean);
-    const trace = `<polyline points="${pts.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ')}" fill="none" stroke="${coul}" stroke-width="1.5" stroke-linejoin="round"/>` + pts.map(p => `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="2.4" fill="${coul}"><title>${new Date(p[3] + 'T12:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })} : ${virg(p[2], dec)} ${unite}</title></circle>`).join('');
+    const trace = `<polyline points="${pts.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ')}" fill="none" stroke="${coul}" stroke-width="${jours.length > 120 ? 1 : 1.4}" stroke-linejoin="round"/>` + pts.map(p => `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${jours.length > 120 ? 0.9 : 1.3}" fill="${coul}"><title>${new Date(p[3] + 'T12:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })} : ${virg(p[2], dec)} ${unite}</title></circle>`).join('');
     return `<div class="carte-sous"><b>${e} ${titre} <small style="color:#7A7090;font-weight:500">(${unite}, ${vals.length} mesures)</small></b>
       <svg viewBox="0 0 ${W} ${H}">${regl}${graduations}${datesX(H, g)}<text x="4" y="10" font-size="8.5" fill="#7A7090">${unite}</text>${trace}</svg></div>`;
   }
@@ -424,7 +525,7 @@ function ecranBilan() {
   if (!obs.length) obs.push(['✨', 'Notez votre fatigue et votre poids quelques jours : les liens avec la température et le cycle apparaîtront ici.']);
 
   return `<header class="tete bilan"><div class="sous">Mes courbes croisées</div><h1>Mon bilan</h1>
-    <div class="periodes">${[30, 60, 90].map(n => `<button data-per="${n}" class="${n === bilanJours ? 'choisi' : ''}">${n} jours</button>`).join('')}</div>${ecg}</header>
+    <div class="periodes">${[30, 90, 180, 365].map(n => `<button data-per="${n}" class="${n === bilanJours ? 'choisi' : ''}">${n === 365 ? '1 an' : n + ' j'}</button>`).join('')}</div>${ecg}</header>
     <section class="carte croise">
       <div class="choix">${COURBES.map(c => { if (c.id === 'h') return `<button data-courbe="h" class="${bilanVus.h ? 'vu' : ''}" style="--c:${c.c}">${c.e} ${c.nom}<small>${phaseDuJour(auj())}</small></button>`; const s = { t: serieT, p: serieP, f: serieF, c: serieC, e: serieE }[c.id].filter(v => v != null), der = s[s.length - 1];
         return `<button data-courbe="${c.id}" class="${bilanVus[c.id] ? 'vu' : ''}" style="--c:${c.c}">${c.e} ${c.nom}<small>${der == null ? '—' : c.id === 'f' ? FATIGUE[der - 1][1] : c.id === 'c' ? hhmm(der) : c.id === 'e' ? virg(der) + ' h' : (c.id === 't' && !absolue && der > 0 ? '+' : '') + virg(der, c.id === 't' ? 2 : 1) + (c.id === 't' ? ' °C' : ' kg')}</small></button>`; }).join('')}</div>
@@ -460,7 +561,7 @@ function superpose(series, x) {
     let d = `M${pts[0][0].toFixed(1)},${pts[0][1].toFixed(1)}`;
     for (let i = 1; i < pts.length; i++) d += ` L${pts[i][0].toFixed(1)},${pts[i][1].toFixed(1)}`;
     const der = pts[pts.length - 1];
-    return `<path d="${d}" fill="none" stroke="${c.c}" stroke-width="1.4" stroke-linejoin="round" opacity=".95"/>${pts.map(p => `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="1.6" fill="${c.c}"/>`).join('')}<circle cx="${der[0]}" cy="${der[1]}" r="3.5" fill="#fff" stroke="${c.c}" stroke-width="2"/>`;
+    return `<path d="${d}" fill="none" stroke="${c.c}" stroke-width="1.4" stroke-linejoin="round" opacity=".95"/>${pts.map(p => `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="0.9" fill="${c.c}"/>`).join('')}<circle cx="${der[0]}" cy="${der[1]}" r="3.5" fill="#fff" stroke="${c.c}" stroke-width="2"/>`;
   }).join('');
 }
 const FATIGUE_COUL =['#2ECC8F', '#8BD45E', '#FFB830', '#FF7A59', '#7B5CFF'];
@@ -594,7 +695,7 @@ function validerDictee() {
 function dessiner() {
   const y = $('#ecran').scrollTop;
   $('#cal').innerHTML = calendrier();
-  $('#ecran').innerHTML = onglet === 'jour' ? ecranJour() : onglet === 'poids' ? ecranPoids() : onglet === 'bilan' ? ecranBilan() : onglet === 'sport' ? ecranSport() : ecranMontre();
+  $('#ecran').innerHTML = onglet === 'jour' ? ecranJour() : onglet === 'poids' ? ecranPoids() : onglet === 'bilan' ? ecranBilan() : onglet === 'sport' ? ecranSport() : onglet === 'calendrier' ? ecranCalendrier() : ecranMontre();
   $('#ecran').scrollTop = y;
   document.querySelectorAll('.onglets button').forEach(b => b.classList.toggle('actif', b.dataset.o === onglet));
 }
@@ -634,6 +735,13 @@ $('#ecran').addEventListener('click', e => {
   else if (b.id === 'clue') { toast('Choisissez le fichier enregistré depuis Clue'); Sante.importerClue(); }
   else if (b.id === 'rAjout') { const v = $('#rDate').value; if (v && v <= auj()) { D.regles = [...new Set((D.regles || []).concat(v))].sort(); sauver(); dessiner(); toast('🩸 Début des règles noté'); } }
   else if (b.dataset.rsuppr) { D.regles = (D.regles || []).filter(k => k !== b.dataset.rsuppr); sauver(); dessiner(); }
+  else if (b.dataset.ctm) { const [a, m] = calTab.split('-').map(Number), d = new Date(a, m - 1 + +b.dataset.ctm, 1); calTab = `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; dessiner(); }
+  else if (b.dataset.cj2) { calJour = b.dataset.cj2; dessiner(); }
+  else if (b.dataset.cdebut) { const k = b.dataset.cdebut; D.regles = D.regles || []; D.regles = D.regles.includes(k) ? D.regles.filter(x => x !== k) : [...D.regles, k].sort(); D.cycleInfo = Object.assign(D.cycleInfo || {}, { debut: null }); sauver(); dessiner(); }
+  else if (b.dataset.cregle) { const k = b.dataset.cregle, r = joursRegles().has(k); D.reglesOui = (D.reglesOui || []).filter(x => x !== k); D.reglesNon = (D.reglesNon || []).filter(x => x !== k); (r ? D.reglesNon : D.reglesOui).push(k); sauver(); dessiner(); }
+  else if (b.dataset.cvoir) { jour = b.dataset.cvoir; onglet = 'jour'; $('#ecran').scrollTop = 0; dessiner(); }
+  else if (b.dataset.cdr) { D.cycleInfo = D.cycleInfo || {}; D.cycleInfo.regles = Math.max(2, Math.min(10, ((D.cycleInfo.regles) || 5) + +b.dataset.cdr)); sauver(); dessiner(); }  else if (b.dataset.pdur) { poidsDur = +b.dataset.pdur; dessiner(); }
+  else if (b.dataset.nv) { nuitVue = b.dataset.nv; dessiner(); }
   else if (b.dataset.cj || b.dataset.cd) {
     const C = D.cycleInfo = D.cycleInfo || { duree: 28 }, h = hormones(auj());
     if (b.dataset.cd) C.duree = Math.max(20, Math.min(45, (C.duree || 28) + +b.dataset.cd));
