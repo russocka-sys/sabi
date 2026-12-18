@@ -187,3 +187,4 @@ input{font:inherit;color:inherit}
 .graph{padding:0 8px 8px}.graph svg{width:100%!important;height:auto!important;max-width:none!important}
 .tete::before,.tete::after{display:none}
 .fiche-fond{position:fixed;inset:0;background:rgba(30,20,45,.45);z-index:40}.fiche{position:fixed;left:12px;right:12px;bottom:90px;z-index:41;background:#fff;border-radius:22px;padding:18px;display:grid;gap:10px;box-shadow:0 10px 40px rgba(0,0,0,.25)}.fiche b{font-size:18px}.fiche small{color:#7A7090;margin-top:-6px}.btn.gris{background:#F1ECFA;color:#4B3E66}
+.duo.mes{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 16px 14px}.duo.mes>div{background:#F7F3FA;border-radius:14px;padding:10px}.duo.mes small{display:block;color:#7A7090;font-size:12px}.duo.mes b{font-size:18px}
