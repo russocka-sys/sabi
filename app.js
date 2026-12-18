@@ -1,7 +1,7 @@
 'use strict';
 /* Ma Santé — données gardées sur le téléphone (localStorage). */
 const CLE = 'sante-v1';
-const VERSION = '4.9';
+const VERSION = '5.1';
 const nomAppli = p => /withings/.test(p) ? 'Withings' : /clue/.test(p) ? 'Clue' : /shealth|samsung/.test(p) ? 'Samsung Health' : /google|fit/.test(p) ? 'Google' : p === 'android' ? 'le téléphone' : p.split('.').pop();
 const FATIGUE = [['😄', 'En forme'], ['🙂', 'Bien'], ['😐', 'Moyen'], ['😩', 'Fatiguée'], ['😴', 'Épuisée']];
 if (localStorage.getItem(CLE) && !JSON.parse(localStorage.getItem(CLE)).hc) { const v = JSON.parse(localStorage.getItem(CLE)); v.hc = v.montre; localStorage.setItem(CLE, JSON.stringify(v)); }
@@ -273,7 +273,7 @@ function carteNuit(k) {
   return `<section class="carte nuit"><div class="carte-tete"><div class="pastille" style="background:linear-gradient(135deg,#1F3A93,#7B5CFF)">🛏️</div><h2>Ma nuit</h2></div>${onglets}${corps}</section>`;
 }
 /* ---------- Onglet Calendrier : règles, jour du cycle, accès à chaque journée ---------- */
-let calTab = null, calJour = null;
+let calTab = null, calJour = null, calFiche = false;
 function ecranCalendrier() {
   if (!calTab) calTab = auj().slice(0, 7);
   if (!calJour) calJour = auj();
@@ -293,7 +293,11 @@ function ecranCalendrier() {
   }
   const k = calJour, h = hormones(k), estRegle = regles.has(k), estDebut = (D.regles || []).includes(k);
   const dl = new Date(k + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
-  return `<header class="tete calendrier"><div class="sous">Mon cycle et mes journées</div><h1>Calendrier</h1>${ecg}</header>
+  const fiche = calFiche ? `<div class="fiche-fond" data-cfermer></div><div class="fiche"><b>${joli(dl)}</b><small>${h ? `Jour ${h.j} du cycle · ${phaseDuJour(k)}` : 'Jour du cycle inconnu'}</small>
+    <button class="btn ${estRegle ? 'violet' : ''}" data-cbascule="${k}">🩸 ${estRegle ? 'Règles ce jour ✓ — retirer' : 'J\'ai mes règles ce jour'}</button>
+    ${k <= auj() ? `<button class="btn" data-cvoir="${k}">🍽️ Repas, médicaments, fatigue de ce jour</button>` : ''}
+    <button class="btn gris" data-cfermer>Fermer</button></div>` : '';
+  return fiche + `<header class="tete calendrier"><div class="sous">Mon cycle et mes journées</div><h1>Calendrier</h1>${ecg}</header>
     <section class="carte calt">
       <div class="cal-tete"><button data-ctm="-1">‹</button><b>${premier.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })}</b><button data-ctm="1">›</button></div>
       <div class="cal-grille">${['L', 'M', 'M', 'J', 'V', 'S', 'D'].map(j => `<em>${j}</em>`).join('')}${cases.join('')}</div>
@@ -736,7 +740,15 @@ $('#ecran').addEventListener('click', e => {
   else if (b.id === 'rAjout') { const v = $('#rDate').value; if (v && v <= auj()) { D.regles = [...new Set((D.regles || []).concat(v))].sort(); sauver(); dessiner(); toast('🩸 Début des règles noté'); } }
   else if (b.dataset.rsuppr) { D.regles = (D.regles || []).filter(k => k !== b.dataset.rsuppr); sauver(); dessiner(); }
   else if (b.dataset.ctm) { const [a, m] = calTab.split('-').map(Number), d = new Date(a, m - 1 + +b.dataset.ctm, 1); calTab = `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; dessiner(); }
-  else if (b.dataset.cj2) { calJour = b.dataset.cj2; dessiner(); }
+  else if (b.dataset.cj2) { calJour = b.dataset.cj2; calFiche = true; dessiner(); }
+  else if (b.dataset.cfermer !== undefined) { calFiche = false; dessiner(); }
+  else if (b.dataset.cbascule) {
+    const k = b.dataset.cbascule, r = joursRegles();
+    D.regles = D.regles || []; D.reglesOui = (D.reglesOui || []).filter(x => x !== k); D.reglesNon = (D.reglesNon || []).filter(x => x !== k);
+    if (r.has(k)) { if (D.regles.includes(k)) D.regles = D.regles.filter(x => x !== k); else D.reglesNon.push(k); }
+    else if (r.has(aJour(k, -1))) D.reglesOui.push(k); else D.regles = [...D.regles, k].sort();
+    sauver(); calFiche = false; dessiner(); toast(r.has(k) ? 'Règles retirées ce jour' : '🩸 Règles notées');
+  }
   else if (b.dataset.cdebut) { const k = b.dataset.cdebut; D.regles = D.regles || []; D.regles = D.regles.includes(k) ? D.regles.filter(x => x !== k) : [...D.regles, k].sort(); D.cycleInfo = Object.assign(D.cycleInfo || {}, { debut: null }); sauver(); dessiner(); }
   else if (b.dataset.cregle) { const k = b.dataset.cregle, r = joursRegles().has(k); D.reglesOui = (D.reglesOui || []).filter(x => x !== k); D.reglesNon = (D.reglesNon || []).filter(x => x !== k); (r ? D.reglesNon : D.reglesOui).push(k); sauver(); dessiner(); }
   else if (b.dataset.cvoir) { jour = b.dataset.cvoir; onglet = 'jour'; $('#ecran').scrollTop = 0; dessiner(); }
