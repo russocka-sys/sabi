@@ -1,7 +1,7 @@
 'use strict';
 /* Ma Santé — données gardées sur le téléphone (localStorage). */
 const CLE = 'sante-v1';
-const VERSION = '5.4';
+const VERSION = '5.5';
 const nomAppli = p => /withings/.test(p) ? 'Withings' : /clue/.test(p) ? 'Clue' : /shealth|samsung/.test(p) ? 'Samsung Health' : /google|fit/.test(p) ? 'Google' : p === 'android' ? 'le téléphone' : p.split('.').pop();
 const FATIGUE = [['😄', 'En forme'], ['🙂', 'Bien'], ['😐', 'Moyen'], ['😩', 'Fatiguée'], ['😴', 'Épuisée']];
 if (localStorage.getItem(CLE) && !JSON.parse(localStorage.getItem(CLE)).hc) { const v = JSON.parse(localStorage.getItem(CLE)); v.hc = v.montre; localStorage.setItem(CLE, JSON.stringify(v)); }
@@ -286,7 +286,7 @@ function ecranCalendrier() {
   for (let d = 1; d <= nb; d++) {
     const k = `${a}-${pad(m)}-${pad(d)}`, h = hormones(k);
     const repas = D.entrees.some(e => e.jour === k), sport = D.sport.some(s => s.jour === k);
-    cases.push(`<button data-cj2="${k}" class="${k === calJour ? 'choisi' : ''} ${k === auj() ? 'auj' : ''} ${regles.has(k) ? 'regles' : prevues.has(k) ? 'prevue' : ''}">
+    cases.push(`<button data-cj2="${k}" class="${k === calJour ? 'choisi' : ''} ${k === auj() ? 'auj' : ''} ${regles.has(k) ? 'regles' : prevues.has(k) ? 'prevue' : ''} ${h && !regles.has(k) && Math.abs(h.j - h.ov) <= 1 ? 'ovu' : ''}">
       <b>${d}</b><small>${h && h.j <= 45 ? 'J' + h.j : ''}</small><i>${repas ? '<b style="background:#2ECC8F"></b>' : ''}${sport ? '<b style="background:#FF7A59"></b>' : ''}${D.fatigue[k] ? `<b style="background:${FATIGUE_COUL[D.fatigue[k] - 1]}"></b>` : ''}</i></button>`);
   }
   const k = calJour, h = hormones(k), estRegle = regles.has(k), estDebut = (D.regles || []).includes(k);
@@ -296,10 +296,9 @@ function ecranCalendrier() {
     <section class="carte calt">
       <div class="cal-tete"><button data-ctm="-1">‹</button><b>${premier.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })}</b><button data-ctm="1">›</button></div>
       <div class="cal-grille">${['L', 'M', 'M', 'J', 'V', 'S', 'D'].map(j => `<em>${j}</em>`).join('')}${cases.join('')}</div>
-      <div class="legende"><span><i style="background:#FF4F8B"></i>règles</span><span><i style="background:#FFD0E0"></i>règles prévues</span><span><i style="background:#2ECC8F"></i>repas</span><span><i style="background:#FF7A59"></i>sport</span></div>
+      <div class="legende"><span><i style="background:#FF4F8B"></i>règles</span><span><i style="background:#FFB3C8"></i>règles prévues</span><span><i style="background:#2E7BFF"></i>ovulation</span><span><i style="background:#2ECC8F"></i>repas</span><span><i style="background:#FF7A59"></i>sport</span></div>
     </section>
-    <section class="carte"><div class="cyc"><label>Mes règles durent<span><button data-cdr="-1">−</button><b>${dr} j</b><button data-cdr="1">+</button></span></label></div>
-      <p class="petit">Cycle moyen : ${moy} jours${debuts.length > 1 ? ` (calculé sur ${debuts.length} débuts de règles)` : ''}. Touchez un jour pour voir et modifier ses données.</p></section>`;
+    `;
 }
 // Fiche d'un jour : toutes ses données, modifiables au même endroit
 function ficheJour(k, dl, h, estRegle) {
