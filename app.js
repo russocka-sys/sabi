@@ -1,7 +1,7 @@
 'use strict';
 /* Ma Santé — données gardées sur le téléphone (localStorage). */
 const CLE = 'sante-v1';
-const VERSION = '4.3';
+const VERSION = '4.4';
 const nomAppli = p => /withings/.test(p) ? 'Withings' : /clue/.test(p) ? 'Clue' : /shealth|samsung/.test(p) ? 'Samsung Health' : /google|fit/.test(p) ? 'Google' : p === 'android' ? 'le téléphone' : p.split('.').pop();
 const FATIGUE = [['😄', 'En forme'], ['🙂', 'Bien'], ['😐', 'Moyen'], ['😩', 'Fatiguée'], ['😴', 'Épuisée']];
 if (localStorage.getItem(CLE) && !JSON.parse(localStorage.getItem(CLE)).hc) { const v = JSON.parse(localStorage.getItem(CLE)); v.hc = v.montre; localStorage.setItem(CLE, JSON.stringify(v)); }
@@ -429,16 +429,16 @@ const bilanVus = { t: true, p: true, f: false, c: false, e: true, h: true };
 function superpose(series, x) {
   const H = 220, haut = 14, bas = 14;
   return COURBES.filter(c => bilanVus[c.id] && series[c.id]).map(c => {
-    // lissage : moyenne sur 5 jours, pour une courbe lisible
-    const s = series[c.id].map((v, i, a) => { if (v == null) return null; const w = a.slice(Math.max(0, i - 2), i + 3).filter(z => z != null); return moyenne(w); });
+    // valeurs exactes du jour, sans moyenne
+    const s = series[c.id];
     const vals = s.filter(v => v != null); if (!vals.length) return '';
     let lo = Math.min(...vals), hi = Math.max(...vals); if (hi - lo < .2) { lo -= .1; hi += .1; }
     const y = v => H - bas - (v - lo) / (hi - lo) * (H - haut - bas);
     const pts = s.map((v, i) => v == null ? null : [x(i), y(v)]).filter(Boolean);
     let d = `M${pts[0][0].toFixed(1)},${pts[0][1].toFixed(1)}`;
-    for (let i = 1; i < pts.length; i++) { const [a, b] = pts[i - 1], [c2, e] = pts[i], m = (a + c2) / 2; d += ` C${m.toFixed(1)},${b.toFixed(1)} ${m.toFixed(1)},${e.toFixed(1)} ${c2.toFixed(1)},${e.toFixed(1)}`; }
+    for (let i = 1; i < pts.length; i++) d += ` L${pts[i][0].toFixed(1)},${pts[i][1].toFixed(1)}`;
     const der = pts[pts.length - 1];
-    return `<path d="${d}" fill="none" stroke="${c.c}" stroke-width="1.6" stroke-linecap="round" opacity=".95"/><circle cx="${der[0]}" cy="${der[1]}" r="3.5" fill="#fff" stroke="${c.c}" stroke-width="2"/>`;
+    return `<path d="${d}" fill="none" stroke="${c.c}" stroke-width="1.4" stroke-linejoin="round" opacity=".95"/>${pts.map(p => `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="1.6" fill="${c.c}"/>`).join('')}<circle cx="${der[0]}" cy="${der[1]}" r="3.5" fill="#fff" stroke="${c.c}" stroke-width="2"/>`;
   }).join('');
 }
 const FATIGUE_COUL =['#2ECC8F', '#8BD45E', '#FFB830', '#FF7A59', '#7B5CFF'];
