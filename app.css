@@ -180,3 +180,4 @@ input{font:inherit;color:inherit}
 .cal .legende{padding:10px 4px 0}
 .cyc{padding:4px 16px}.cyc label{display:flex;justify-content:space-between;align-items:center;padding:8px 0;font-size:14px}.cyc span{display:flex;align-items:center;gap:10px}.cyc b{min-width:44px;text-align:center;font-size:17px}.cyc button{width:34px;height:34px;border-radius:50%;border:0;background:#FFE3EE;color:#C2185B;font-size:18px;font-weight:700}
 .cyc input[type=date]{border:1px solid #F3D3E0;border-radius:10px;padding:6px 8px;font:inherit;color:#2B1B33;background:#fff}
+.carte-sous{padding:10px 12px 4px;border-top:1px solid #F4ECF6}.carte-sous b{font-size:14px;display:block;margin:0 4px 4px}.carte-sous svg{width:100%;display:block}

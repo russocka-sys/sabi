@@ -1,7 +1,7 @@
 'use strict';
 /* Ma Santé — données gardées sur le téléphone (localStorage). */
 const CLE = 'sante-v1';
-const VERSION = '4.4';
+const VERSION = '4.5';
 const nomAppli = p => /withings/.test(p) ? 'Withings' : /clue/.test(p) ? 'Clue' : /shealth|samsung/.test(p) ? 'Samsung Health' : /google|fit/.test(p) ? 'Google' : p === 'android' ? 'le téléphone' : p.split('.').pop();
 const FATIGUE = [['😄', 'En forme'], ['🙂', 'Bien'], ['😐', 'Moyen'], ['😩', 'Fatiguée'], ['😴', 'Épuisée']];
 if (localStorage.getItem(CLE) && !JSON.parse(localStorage.getItem(CLE)).hc) { const v = JSON.parse(localStorage.getItem(CLE)); v.hc = v.montre; localStorage.setItem(CLE, JSON.stringify(v)); }
@@ -390,6 +390,21 @@ function ecranBilan() {
     return `<div class="strate"><div class="st-titre"><span>${e} ${titre}</span><b style="color:${coul2}">${barres ? FATIGUE[der - 1][1] : (unite === '°C' && !absolue && der > 0 ? '+' : '') + virg(der, d) + ' ' + unite}</b></div>
       <svg viewBox="0 0 ${W} ${H}"><defs><linearGradient id="${coul.slice(1)}" x1="0" x2="1"><stop offset="0" stop-color="${coul}"/><stop offset="1" stop-color="${coul2}"/></linearGradient></defs>${bandes(H)}${trace}</svg></div>`;
   }
+  // Graphique complet : axe des jours (x), axe des valeurs avec l'unité (y), légende
+  const datesX = (H, g) => jours.map((k, i) => i % 7 === (jours.length - 1) % 7 ? `<line x1="${gx(i, g)}" x2="${gx(i, g)}" y1="6" y2="${H - 18}" stroke="#EEE6F2"/><text x="${gx(i, g)}" y="${H - 5}" text-anchor="middle" font-size="8.5" fill="#7A7090">${new Date(k + 'T12:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'numeric' })}</text>` : '').join('');
+  const gx = (i, g) => g + i * (W - g - 8) / (jours.length - 1);
+  function graphe(titre, e, serie, coul, unite, dec) {
+    const H = 170, g = 40, vals = serie.filter(v => v != null);
+    if (!vals.length) return `<div class="carte-sous"><b>${e} ${titre}</b><p class="petit">Aucune mesure sur cette période.</p></div>`;
+    let lo = Math.min(...vals), hi = Math.max(...vals); const marge = Math.max((hi - lo) * .15, unite === '°C' ? .1 : .3); lo -= marge; hi += marge;
+    const y = v => 8 + (hi - v) / (hi - lo) * (H - 30);
+    const graduations = [0, 1, 2, 3].map(n => lo + (hi - lo) * n / 3).map(v => `<line x1="${g}" x2="${W - 8}" y1="${y(v)}" y2="${y(v)}" stroke="#EEE6F2"/><text x="${g - 4}" y="${y(v) + 3}" text-anchor="end" font-size="8.5" fill="#7A7090">${virg(v, dec)}</text>`).join('');
+    const regl = jours.map((k, i) => regles.has(k) ? `<rect x="${gx(i, g) - (W - g - 8) / jours.length / 2}" y="8" width="${(W - g - 8) / jours.length + .5}" height="${H - 30}" fill="#FF4F8B" opacity=".12"/>` : '').join('');
+    const pts = serie.map((v, i) => v == null ? null : [gx(i, g), y(v), v, jours[i]]).filter(Boolean);
+    const trace = `<polyline points="${pts.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ')}" fill="none" stroke="${coul}" stroke-width="1.5" stroke-linejoin="round"/>` + pts.map(p => `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="2.4" fill="${coul}"><title>${new Date(p[3] + 'T12:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })} : ${virg(p[2], dec)} ${unite}</title></circle>`).join('');
+    return `<div class="carte-sous"><b>${e} ${titre} <small style="color:#7A7090;font-weight:500">(${unite}, ${vals.length} mesures)</small></b>
+      <svg viewBox="0 0 ${W} ${H}">${regl}${graduations}${datesX(H, g)}<text x="4" y="10" font-size="8.5" fill="#7A7090">${unite}</text>${trace}</svg></div>`;
+  }
   // Ce que montrent les croisements
   const obs = [];
   const parts = (serie) => { const a = [], b = []; serie.forEach((v, i) => v != null && (regles.has(jours[i]) ? a : b).push(v)); return [moyenne(a), moyenne(b), a.length, b.length]; };
@@ -416,7 +431,14 @@ function ecranBilan() {
       <div class="strate"><svg viewBox="0 0 ${W} 220">${bandes(220)}${bilanVus.h ? courbesHormones(serieH, x) : ''}${superpose({ t: serieT, p: serieP, f: serieF, c: serieC, e: serieE }, x)}</svg></div>
       ${bilanVus.h ? `<div class="legende">${HORMONES.map(h => `<span><i style="background:${h.c}"></i>${h.nom}</span>`).join('')}<span style="width:100%">Hormones estimées d'après vos règles${serieH.some(h => h && h.mesure) ? " et vos tests d'ovulation" : ''} : courbe type, pas une prise de sang.</span></div>` : ''}
       <div class="axe"><span>${new Date(jours[0] + 'T12:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}</span><span><i></i>règles</span><span>aujourd'hui</span></div>
-      <p class="petit">Chaque courbe a sa propre échelle : on regarde quand elles montent ou descendent ensemble, pas les chiffres. La valeur du dernier jour est écrite sur chaque bouton.</p>
+      <div class="legende">${COURBES.filter(c => bilanVus[c.id]).map(c => `<span><i style="background:${c.c}"></i>${c.nom}</span>`).join('')}<span><i style="background:#FFD0E0"></i>règles</span></div>
+      <p class="petit">Ce graphique superpose les courbes pour voir si elles bougent ensemble. Les chiffres exacts, jour par jour, sont dans les graphiques ci-dessous.</p>
+    </section>
+    <section class="carte"><div class="carte-tete"><div class="pastille" style="background:linear-gradient(135deg,#FF7A59,#7B5CFF)">📊</div><h2>Jour par jour</h2></div>
+      ${graphe('Température', '🌡️', serieT, '#FF7A59', absolue ? '°C' : '°C d\'écart', 2)}
+      ${graphe('Poids', '⚖️', serieP, '#2EA8C9', 'kg', 1)}
+      ${graphe('Sommeil', '😴', serieE, '#1F3A93', 'heures', 1)}
+      <p class="petit">Bas : les dates. Gauche : les valeurs. Bandes roses : règles. Un point = une mesure du jour.</p>
     </section>
     ${grapheHormones()}
     <section class="carte"><div class="carte-tete"><div class="pastille" style="background:linear-gradient(135deg,#FF4F8B,#7B5CFF)">🔍</div><h2>Ce que je remarque</h2></div>
