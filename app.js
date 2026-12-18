@@ -1,7 +1,7 @@
 'use strict';
 /* Ma Santé — données gardées sur le téléphone (localStorage). */
 const CLE = 'sante-v1';
-const VERSION = '5.6';
+const VERSION = '5.7';
 const nomAppli = p => /withings/.test(p) ? 'Withings' : /clue/.test(p) ? 'Clue' : /shealth|samsung/.test(p) ? 'Samsung Health' : /google|fit/.test(p) ? 'Google' : p === 'android' ? 'le téléphone' : p.split('.').pop();
 const FATIGUE = [['😄', 'En forme'], ['🙂', 'Bien'], ['😐', 'Moyen'], ['😩', 'Fatiguée'], ['😴', 'Épuisée']];
 if (localStorage.getItem(CLE) && !JSON.parse(localStorage.getItem(CLE)).hc) { const v = JSON.parse(localStorage.getItem(CLE)); v.hc = v.montre; localStorage.setItem(CLE, JSON.stringify(v)); }
@@ -127,18 +127,18 @@ function ecranPoids() {
 }
 let poidsDur = 90;
 // Courbe de poids avec axes : dates en bas (axe du temps réel), kilos à gauche
-function courbeAxes(P) {
+function courbeAxes(P, U = 'kg', C = '#2EA8C9', DEC = 1) {
   const W = 340, H = 200, g = 38, d = 10, haut = 10, bas = 24;
   const t0 = new Date(P[0].jour + 'T12:00').getTime(), t1 = new Date(P[P.length - 1].jour + 'T12:00').getTime() || t0 + 1;
   const kg = P.map(p => p.kg); let lo = Math.min(...kg), hi = Math.max(...kg); const mg = Math.max(.3, (hi - lo) * .15); lo -= mg; hi += mg;
   const x = t => g + (t - t0) / Math.max(1, t1 - t0) * (W - g - d), y = v => haut + (hi - v) / (hi - lo) * (H - haut - bas);
-  let s = [0, 1, 2, 3, 4].map(i => lo + (hi - lo) * i / 4).map(v => `<line x1="${g}" x2="${W - d}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}" stroke="#EEE6F2"/><text x="${g - 4}" y="${(y(v) + 3).toFixed(1)}" text-anchor="end" font-size="8.5" fill="#7A7090">${virg(v, 1)}</text>`).join('');
+  let s = [0, 1, 2, 3, 4].map(i => lo + (hi - lo) * i / 4).map(v => `<line x1="${g}" x2="${W - d}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}" stroke="#EEE6F2"/><text x="${g - 4}" y="${(y(v) + 3).toFixed(1)}" text-anchor="end" font-size="8.5" fill="#7A7090">${virg(v, DEC)}</text>`).join('');
   const jours = (t1 - t0) / 864e5, n = 5;
   for (let i = 0; i <= n; i++) { const t = t0 + (t1 - t0) * i / n; s += `<text x="${x(t).toFixed(1)}" y="${H - 8}" text-anchor="middle" font-size="8.5" fill="#7A7090">${new Date(t).toLocaleDateString('fr-FR', jours > 200 ? { month: 'short', year: '2-digit' } : { day: 'numeric', month: 'numeric' })}</text>`; }
-  s += `<text x="4" y="9" font-size="8.5" fill="#7A7090">kg</text>`;
+  s += `<text x="4" y="9" font-size="8.5" fill="#7A7090">${U}</text>`;
   const pts = P.map(p => [x(new Date(p.jour + 'T12:00').getTime()), y(p.kg), p]);
-  s += `<polyline points="${pts.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ')}" fill="none" stroke="#2EA8C9" stroke-width="1.4" stroke-linejoin="round"/>`;
-  s += pts.map(p => `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="1.3" fill="#2EA8C9"><title>${new Date(p[2].jour + 'T12:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })} : ${virg(p[2].kg, 1)} kg</title></circle>`).join('');
+  s += `<polyline points="${pts.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ')}" fill="none" stroke="${C}" stroke-width="1.4" stroke-linejoin="round"/>`;
+  s += pts.map(p => `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="1.3" fill="${C}"><title>${new Date(p[2].jour + 'T12:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })} : ${virg(p[2].kg, DEC)} ${U}</title></circle>`).join('');
   return `<svg viewBox="0 0 ${W} ${H}" style="width:100%">${s}</svg>`;
 }
 function courbe(P) {
@@ -423,17 +423,38 @@ function phaseDuJour(k) {
   const h = hormones(k); if (!h) return 'cycle inconnu';
   return h.j <= 5 ? 'règles' : h.j < h.ov - 1 ? 'folliculaire' : h.j <= h.ov + 1 ? 'ovulation' : 'lutéale';
 }
+let tempDur = 90;
+function ecranTemperature() {
+  const parJour = {}; ((D.montre && D.montre.temp) || []).forEach(t => { if (t.v != null) parJour[cle(new Date(t.t))] = t.v; });
+  const tous = Object.keys(parJour).sort().map(j => ({ jour: j, kg: parJour[j] })), debut = tempDur ? aJour(auj(), -tempDur + 1) : '0';
+  const P = tous.filter(p => p.jour >= debut), r = joursRegles();
+  return `<header class="tete"><button class="retour" data-aller="jour">‹ Ma journée</button><div class="sous">Toutes mes mesures</div><h1>Température</h1>${ecg}</header>
+    <section class="carte"><div class="periodes" style="padding:12px 16px 0">${[[30, '1 mois'], [90, '3 mois'], [180, '6 mois'], [365, '1 an'], [0, 'Tout']].map(([n, l]) => `<button data-tdur="${n}" class="${n === tempDur ? 'choisi' : ''}">${l}</button>`).join('')}</div>
+      <div style="padding:8px 10px">${P.length > 1 ? courbeAxes(P, '°C', '#FF7A59', 2) : '<p class="petit">Pas assez de mesures sur cette période.</p>'}</div>
+      <p class="petit">${P.length} jours mesurés. En bas les dates, à gauche les degrés.</p></section>
+    <section class="carte"><div class="carte-tete"><div class="pastille" style="background:linear-gradient(135deg,#FF7A59,#FFB830)">🌡️</div><h2>Jour par jour</h2></div>
+      <div class="liste" style="padding:0 16px 14px">${P.slice().reverse().map(p => `<div class="ligne"><span>${new Date(p.jour + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}${r.has(p.jour) ? ' 🩸' : ''}</span><b>${virg(p.kg, 2)} °C</b></div>`).join('') || '<p class="petit">Aucune mesure.</p>'}</div></section>`;
+}
+function ecranCycle() {
+  const { debuts, moy } = infosCycle(), h = hormones(auj());
+  const ec = debuts.slice(1).map((d, i) => Math.round((new Date(d + 'T12:00') - new Date(debuts[i] + 'T12:00')) / 864e5));
+  return `<header class="tete calendrier"><button class="retour" data-aller="jour">‹ Ma journée</button><div class="sous">Mon cycle</div><h1>${h ? 'Jour ' + h.j : 'Cycle inconnu'}</h1>${ecg}</header>
+    <section class="carte"><div class="duo mes" style="padding:14px 16px"><div><small>Phase</small><b>${phaseDuJour(auj())}</b></div><div><small>Cycle moyen</small><b>${moy} j</b></div><div><small>Ovulation prévue</small><b>${h ? joli(new Date(Date.now() + (h.ov - h.j) * 864e5).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })) : '—'}</b></div><div><small>Prochaines règles</small><b>${h ? new Date(Date.now() + (h.L - h.j + 1) * 864e5).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) : '—'}</b></div></div></section>
+    ${grapheHormones()}
+    <section class="carte"><div class="carte-tete"><div class="pastille" style="background:linear-gradient(135deg,#FF4F8B,#C2185B)">🩸</div><h2>Mes débuts de règles</h2></div>
+      <div class="liste" style="padding:0 16px 14px">${debuts.slice().reverse().map((d, i) => `<div class="ligne"><span>${new Date(d + 'T12:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}</span><b>${i === 0 ? 'en cours' : ec[ec.length - i] + ' j'}</b></div>`).join('') || '<p class="petit">Aucune date : touchez un jour dans le Calendrier.</p>'}</div></section>`;
+}
 function carteMesures(k) {
   const pj = {}; ((D.montre && D.montre.poids) || []).forEach(p => pj[cle(new Date(p.t))] = p.kg); D.poids.forEach(p => pj[p.jour] = p.kg);
   const tj = ((D.montre && D.montre.temp) || []).filter(t => cle(new Date(t.t)) === k && t.v != null).pop();
   const sj = D.montre && D.montre.sportJours && D.montre.sportJours[k];
   const n = nuitsParJour()[k], i = n && n.map(s => s.info).filter(Boolean).pop();
   return `<section class="carte"><div class="carte-tete"><div class="pastille" style="background:linear-gradient(135deg,#FF7A59,#2EA8C9)">📏</div><h2>Mes mesures</h2></div>
-    <div class="duo mes"><div><small>🌡️ Température</small><b>${tj ? virg(tj.v, 2) + ' °C' : '—'}</b></div><div><small>⚖️ Poids</small><b>${pj[k] ? virg(pj[k], 1) + ' kg' : '—'}</b></div><div><small>👟 Pas</small><b>${sj && sj.pas ? sj.pas.toLocaleString('fr-FR') : '—'}</b></div><div><small>❤️ Cœur la nuit</small><b>${i && i.hr_average ? i.hr_average + ' bpm' : '—'}</b></div></div></section>`;
+    <div class="duo mes"><button data-aller="temperature"><small>🌡️ Température ›</small><b>${tj ? virg(tj.v, 2) + ' °C' : '—'}</b></button><button data-aller="poids"><small>⚖️ Poids ›</small><b>${pj[k] ? virg(pj[k], 1) + ' kg' : '—'}</b></button><button data-aller="sport"><small>👟 Pas ›</small><b>${sj && sj.pas ? sj.pas.toLocaleString('fr-FR') : '—'}</b></button><button data-aller="cycle"><small>🌸 Cycle ›</small><b>${hormones(k) ? 'jour ' + hormones(k).j : '—'}</b></button></div></section>`;
 }
 function carteCycle() {
   const h = hormones(jour), r = joursRegles().has(jour);
-  return `<section class="carte"><div class="carte-tete"><div class="pastille" style="background:linear-gradient(135deg,#FF4F8B,#C2185B)">🌸</div><h2>Mon cycle</h2><span class="nb" style="background:#FFF0F5;color:#C2185B">${h ? 'jour ' + h.j : 'inconnu'}</span></div>
+  return `<section class="carte"><div class="carte-tete"><div class="pastille" style="background:linear-gradient(135deg,#FF4F8B,#C2185B)">🌸</div><h2>Mon cycle</h2><button class="nb" data-aller="cycle" style="background:#FFF0F5;color:#C2185B">${h ? 'jour ' + h.j : 'inconnu'} · tout voir ›</button></div>
     <div style="padding:0 16px 14px"><button class="btn ${r ? 'violet' : ''}" data-cbascule="${jour}">🩸 Règles ce jour : ${r ? 'oui (toucher pour retirer)' : 'non (toucher pour ajouter)'}</button></div></section>`;
 }
 function grapheHormones() {
@@ -742,7 +763,7 @@ function validerDictee() {
 function dessiner() {
   const y = $('#ecran').scrollTop;
   $('#cal').innerHTML = calendrier();
-  $('#ecran').innerHTML = onglet === 'jour' ? ecranJour() : onglet === 'poids' ? ecranPoids() : onglet === 'bilan' ? ecranBilan() : onglet === 'sport' ? ecranSport() : onglet === 'calendrier' ? ecranCalendrier() : ecranMontre();
+  $('#ecran').innerHTML = onglet === 'jour' ? ecranJour() : onglet === 'poids' ? ecranPoids() : onglet === 'bilan' ? ecranBilan() : onglet === 'sport' ? ecranSport() : onglet === 'calendrier' ? ecranCalendrier() : onglet === 'temperature' ? ecranTemperature() : onglet === 'cycle' ? ecranCycle() : ecranMontre();
   $('#ecran').scrollTop = y;
   document.querySelectorAll('.onglets button').forEach(b => b.classList.toggle('actif', b.dataset.o === onglet));
 }
@@ -796,6 +817,8 @@ $('#ecran').addEventListener('click', e => {
   else if (b.dataset.cregle) { const k = b.dataset.cregle, r = joursRegles().has(k); D.reglesOui = (D.reglesOui || []).filter(x => x !== k); D.reglesNon = (D.reglesNon || []).filter(x => x !== k); (r ? D.reglesNon : D.reglesOui).push(k); sauver(); dessiner(); }
   else if (b.dataset.cvoir) { jour = b.dataset.cvoir; onglet = 'jour'; $('#ecran').scrollTop = 0; dessiner(); }
   else if (b.dataset.cdr) { D.cycleInfo = D.cycleInfo || {}; D.cycleInfo.regles = Math.max(2, Math.min(10, ((D.cycleInfo.regles) || 5) + +b.dataset.cdr)); sauver(); dessiner(); }  else if (b.dataset.pdur) { poidsDur = +b.dataset.pdur; dessiner(); }
+  else if (b.dataset.tdur) { tempDur = +b.dataset.tdur; dessiner(); }
+  else if (b.dataset.aller) { onglet = b.dataset.aller; $('#ecran').scrollTop = 0; dessiner(); }
   else if (b.dataset.nv) { nuitVue = b.dataset.nv; dessiner(); }
   else if (b.dataset.cj || b.dataset.cd) {
     const C = D.cycleInfo = D.cycleInfo || { duree: 28 }, h = hormones(auj());
