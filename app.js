@@ -1,7 +1,7 @@
 'use strict';
 /* Ma Santé — données gardées sur le téléphone (localStorage). */
 const CLE = 'sante-v1';
-const VERSION = '4.1';
+const VERSION = '4.2';
 const nomAppli = p => /withings/.test(p) ? 'Withings' : /clue/.test(p) ? 'Clue' : /shealth|samsung/.test(p) ? 'Samsung Health' : /google|fit/.test(p) ? 'Google' : p === 'android' ? 'le téléphone' : p.split('.').pop();
 const FATIGUE = [['😄', 'En forme'], ['🙂', 'Bien'], ['😐', 'Moyen'], ['😩', 'Fatiguée'], ['😴', 'Épuisée']];
 if (localStorage.getItem(CLE) && !JSON.parse(localStorage.getItem(CLE)).hc) { const v = JSON.parse(localStorage.getItem(CLE)); v.hc = v.montre; localStorage.setItem(CLE, JSON.stringify(v)); }
@@ -155,7 +155,7 @@ function ecranMontre() {
   const sc = ok && M.autorisees === M.total;
   html += `<section class="carte connexions" style="margin-top:-52px;position:relative;z-index:2"><div class="carte-tete"><h2>État des connexions</h2></div>
     ${ligne('🔗', 'Santé Connect', !M ? 'vérification…' : M.etat === 'absent' ? 'indisponible' : sc ? 'connectée' : ok ? `connectée en partie (${M.autorisees}/${M.total})` : 'pas connectée', sc, sc ? '' : `<button class="cx-b" id="autoriser">Connecter</button>`)}
-    ${ligne('⌚', 'Compte Withings', D.withingsEtat === 'ok' ? 'connecté · tout l\'historique' : D.withingsEtat === 'connexion' ? 'connexion en cours…' : D.withingsEtat === 'erreur' ? 'erreur, reconnectez' : 'pas connecté', D.withingsEtat === 'ok', D.withingsEtat === 'ok' ? '' : '<button class="cx-b" id="wConnecter">Connecter</button>')}
+    ${ligne('⌚', 'Compte Withings', D.withingsEtat === 'ok' ? ('connecté · ' + (D.withings ? D.withings.poids.length + ' pesées, ' + D.withings.temp.length + ' températures, ' + D.withings.sommeil.length + ' nuits' : 'lecture…')) : D.withingsEtat === 'connexion' ? 'connexion en cours…' : D.withingsEtat === 'erreur' ? 'erreur, reconnectez' : 'pas connecté', D.withingsEtat === 'ok', D.withingsEtat === 'ok' ? '' : '<button class="cx-b" id="wConnecter">Connecter</button>')}
     <div style="padding:4px 16px 14px"><button class="btn violet" id="actualiser">Tout synchroniser maintenant</button></div>
     <p class="petit">Version ${VERSION} · ${ok ? 'ont écrit dans Santé Connect : ' + (orig.map(nomAppli).join(', ') || 'personne') : ''}</p></section>`;
   if (!ok) return html;
@@ -203,8 +203,9 @@ function ecranMontre() {
         <div><p>Cycle moyen : <b>${moy} jours</b></p><p>Prochaines règles vers le <b>${prochain.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}</b></p><p style="color:#7A7090;font-size:12px">Estimation à partir des données de la montre.</p></div></div></section>`;
   }
   // Température : liste récente
-  const recents = temps.slice(-8).reverse();
-  if (recents.length) html += `<section class="carte"><div class="carte-tete"><div class="pastille" style="background:linear-gradient(135deg,#FF7A59,#FFB830)">🌡️</div><h2>Températures</h2></div><div class="liste">${recents.map(t =>
+  const parJour = {}; temps.forEach(t => { parJour[cle(new Date(t.t))] = t; });
+  const recents = Object.values(parJour).sort((a, b) => b.t - a.t);
+  if (recents.length) html += `<section class="carte"><div class="carte-tete"><div class="pastille" style="background:linear-gradient(135deg,#FF7A59,#FFB830)">🌡️</div><h2>Températures</h2></div><p class="petit" style="margin:0 16px">${recents.length} jours, depuis le ${recents.length ? new Date(recents[recents.length - 1].t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) : ''}</p><div class="liste" style="max-height:340px;overflow:auto">${recents.map(t =>
     `<div class="ligne"><span>${new Date(t.t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })} · ${t.k === 'peau' ? 'peau (nuit)' : t.k}</span><b>${t.v != null ? t.v.toFixed(2).replace('.', ',') + ' °C' : (t.ecart > 0 ? '+' : '') + t.ecart.toFixed(2).replace('.', ',') + ' °C'}</b></div>`).join('')}</div></section>`;
   html += `<p class="petit">Mis à jour ${new Date(M.quand).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })} · ${M.autorisees}/${M.total} autorisations
     · <a href="#" id="reglages" style="color:#7B5CFF">ouvrir Connexion Santé</a></p>`;
