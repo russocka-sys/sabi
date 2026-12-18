@@ -1,7 +1,7 @@
 'use strict';
 /* Ma Santé — données gardées sur le téléphone (localStorage). */
 const CLE = 'sante-v1';
-const VERSION = '5.1';
+const VERSION = '5.2';
 const nomAppli = p => /withings/.test(p) ? 'Withings' : /clue/.test(p) ? 'Clue' : /shealth|samsung/.test(p) ? 'Samsung Health' : /google|fit/.test(p) ? 'Google' : p === 'android' ? 'le téléphone' : p.split('.').pop();
 const FATIGUE = [['😄', 'En forme'], ['🙂', 'Bien'], ['😐', 'Moyen'], ['😩', 'Fatiguée'], ['😴', 'Épuisée']];
 if (localStorage.getItem(CLE) && !JSON.parse(localStorage.getItem(CLE)).hc) { const v = JSON.parse(localStorage.getItem(CLE)); v.hc = v.montre; localStorage.setItem(CLE, JSON.stringify(v)); }
@@ -293,25 +293,39 @@ function ecranCalendrier() {
   }
   const k = calJour, h = hormones(k), estRegle = regles.has(k), estDebut = (D.regles || []).includes(k);
   const dl = new Date(k + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
-  const fiche = calFiche ? `<div class="fiche-fond" data-cfermer></div><div class="fiche"><b>${joli(dl)}</b><small>${h ? `Jour ${h.j} du cycle · ${phaseDuJour(k)}` : 'Jour du cycle inconnu'}</small>
-    <button class="btn ${estRegle ? 'violet' : ''}" data-cbascule="${k}">🩸 ${estRegle ? 'Règles ce jour ✓ — retirer' : 'J\'ai mes règles ce jour'}</button>
-    ${k <= auj() ? `<button class="btn" data-cvoir="${k}">🍽️ Repas, médicaments, fatigue de ce jour</button>` : ''}
-    <button class="btn gris" data-cfermer>Fermer</button></div>` : '';
+  const fiche = calFiche ? ficheJour(k, dl, h, estRegle) : '';
   return fiche + `<header class="tete calendrier"><div class="sous">Mon cycle et mes journées</div><h1>Calendrier</h1>${ecg}</header>
     <section class="carte calt">
       <div class="cal-tete"><button data-ctm="-1">‹</button><b>${premier.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })}</b><button data-ctm="1">›</button></div>
       <div class="cal-grille">${['L', 'M', 'M', 'J', 'V', 'S', 'D'].map(j => `<em>${j}</em>`).join('')}${cases.join('')}</div>
       <div class="legende"><span><i style="background:#FF4F8B"></i>règles</span><span><i style="background:#FFD0E0"></i>règles prévues</span><span><i style="background:#2ECC8F"></i>repas</span><span><i style="background:#FF7A59"></i>sport</span></div>
     </section>
-    <section class="carte"><div class="carte-tete"><div class="pastille" style="background:linear-gradient(135deg,#FF4F8B,#C2185B)">🌸</div><h2>${joli(dl)}</h2></div>
-      <p class="petit" style="margin:0 16px">${h ? `Jour ${h.j} du cycle · phase ${phaseDuJour(k)}` : 'Jour du cycle inconnu : notez un début de règles.'}</p>
-      <div style="padding:10px 16px;display:grid;gap:8px">
-        <button class="btn ${estDebut ? 'violet' : ''}" data-cdebut="${k}">🩸 ${estDebut ? 'Début des règles ✓ (retirer)' : 'Mes règles commencent ce jour'}</button>
-        ${estDebut ? '' : `<button class="btn" data-cregle="${k}">${estRegle ? 'Pas de règles ce jour' : 'Règles ce jour aussi'}</button>`}
-        ${k <= auj() ? `<button class="btn" data-cvoir="${k}">🍽️ Ouvrir cette journée (repas, médicaments, fatigue)</button>` : ''}
-      </div>
-      <div class="cyc"><label>Mes règles durent<span><button data-cdr="-1">−</button><b>${dr} j</b><button data-cdr="1">+</button></span></label></div>
-      <p class="petit">Cycle moyen : ${moy} jours${debuts.length > 1 ? ` (calculé sur ${debuts.length} débuts de règles)` : ''}.</p></section>`;
+    <section class="carte"><div class="cyc"><label>Mes règles durent<span><button data-cdr="-1">−</button><b>${dr} j</b><button data-cdr="1">+</button></span></label></div>
+      <p class="petit">Cycle moyen : ${moy} jours${debuts.length > 1 ? ` (calculé sur ${debuts.length} débuts de règles)` : ''}. Touchez un jour pour voir et modifier ses données.</p></section>`;
+}
+// Fiche d'un jour : toutes ses données, modifiables au même endroit
+function ficheJour(k, dl, h, estRegle) {
+  const du = D.entrees.filter(e => e.jour === k), N = nuitsParJour()[k], n = N ? detailNuit(N) : null;
+  const pj = {}; ((D.montre && D.montre.poids) || []).forEach(p => pj[cle(new Date(p.t))] = p.kg); D.poids.forEach(p => pj[p.jour] = p.kg);
+  const tj = ((D.montre && D.montre.temp) || []).filter(t => cle(new Date(t.t)) === k && t.v != null).pop();
+  const sp = D.sport.filter(s => s.jour === k), fat = D.fatigue[k];
+  const lst = cat => du.filter(e => e.cat === cat).map(e => e.nom).join(', ');
+  const ligne = (l, v) => `<div class="ligne"><span>${l}</span><b>${v || '—'}</b></div>`;
+  const passe = k <= auj();
+  return `<div class="fiche-fond" data-cfermer></div><div class="fiche"><b>${joli(dl)}</b><small>${h ? `Jour ${h.j} du cycle · ${phaseDuJour(k)}` : 'Jour du cycle inconnu'}</small>
+    <button class="btn ${estRegle ? 'violet' : ''}" data-cbascule="${k}">🩸 Règles : ${estRegle ? 'oui (toucher pour retirer)' : 'non (toucher pour ajouter)'}</button>
+    <div class="liste">
+      ${ligne('⚖️ Poids', pj[k] ? virg(pj[k], 1) + ' kg' : '')}
+      ${ligne('🌡️ Température', tj ? virg(tj.v, 2) + ' °C' : '')}
+      ${ligne('🛏️ Nuit', n ? `${hm(n.dort)} · ${new Date(n.d).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })} → ${new Date(n.f).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}` : '')}
+      ${ligne('🔋 Fatigue', fat ? FATIGUE[fat - 1][1] : '')}
+      ${ligne('🍽️ Repas', [lst('matin'), lst('midi'), lst('soir')].filter(Boolean).join(' · '))}
+      ${ligne('💧 Boissons', lst('boire'))}
+      ${ligne('💊 Médicaments', lst('medoc'))}
+      ${ligne('🏃‍♀️ Sport', sp.map(s => s.nom || s.type).join(', '))}
+    </div>
+    ${passe ? `<button class="btn" data-cvoir="${k}">✏️ Modifier ce jour</button>` : ''}
+    <button class="btn gris" data-cfermer>Fermer</button></div>`;
 }
 function coucher(k) {
   const s = (D.montre && D.montre.sommeil || []).filter(n => cle(new Date(n.f)) === k && new Date(n.d).getHours() >= 17 || cle(new Date(n.f)) === k && new Date(n.d).getHours() < 6);
@@ -413,13 +427,9 @@ function phaseDuJour(k) {
   return h.j <= 5 ? 'règles' : h.j < h.ov - 1 ? 'folliculaire' : h.j <= h.ov + 1 ? 'ovulation' : 'lutéale';
 }
 function carteCycle() {
-  const C = D.cycleInfo || {}, h = hormones(auj()), jc = h ? Math.min(h.j, 60) : '';
-  return `<section class="carte"><div class="carte-tete"><div class="pastille" style="background:linear-gradient(135deg,#FF4F8B,#C2185B)">🌸</div><h2>Mon cycle</h2></div>
-    <div class="cyc"><label>Aujourd'hui, je suis au jour<span><button data-cj="-1">−</button><b>${jc || '?'}</b><button data-cj="1">+</button></span></label>
-    <label>Mes cycles durent en moyenne<span><button data-cd="-1">−</button><b>${infosCycle().moy} j</b><button data-cd="1">+</button></span></label></div>
-    <div class="cyc"><label>Mes règles ont commencé le<span><input type="date" id="rDate" max="${auj()}" value="${auj()}"><button id="rAjout">+</button></span></label></div>
-    ${(D.regles || []).length ? `<div class="liste">${[...D.regles].sort().reverse().slice(0, 12).map(k => `<div class="ligne"><span>🩸 ${new Date(k + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' })}</span><span><button data-rsuppr="${k}">✕</button></span></div>`).join('')}</div>` : ''}
-    <p class="petit">${h ? `Phase ${phaseDuJour(auj())} · jour 1 = premier jour des règles` : 'Indiquez la date de vos dernières règles, ou votre jour du cycle avec +.'}${(D.regles || []).length > 1 ? ` · cycle moyen calculé : ${infosCycle().moy} jours` : ''}</p></section>`;
+  const h = hormones(jour), r = joursRegles().has(jour);
+  return `<section class="carte"><div class="carte-tete"><div class="pastille" style="background:linear-gradient(135deg,#FF4F8B,#C2185B)">🌸</div><h2>Mon cycle</h2><span class="nb" style="background:#FFF0F5;color:#C2185B">${h ? 'jour ' + h.j : 'inconnu'}</span></div>
+    <div style="padding:0 16px 14px"><button class="btn ${r ? 'violet' : ''}" data-cbascule="${jour}">🩸 Règles ce jour : ${r ? 'oui (toucher pour retirer)' : 'non (toucher pour ajouter)'}</button></div></section>`;
 }
 function grapheHormones() {
   const { debuts, moy, ovul } = infosCycle(), h = hormones(auj());
@@ -747,7 +757,7 @@ $('#ecran').addEventListener('click', e => {
     D.regles = D.regles || []; D.reglesOui = (D.reglesOui || []).filter(x => x !== k); D.reglesNon = (D.reglesNon || []).filter(x => x !== k);
     if (r.has(k)) { if (D.regles.includes(k)) D.regles = D.regles.filter(x => x !== k); else D.reglesNon.push(k); }
     else if (r.has(aJour(k, -1))) D.reglesOui.push(k); else D.regles = [...D.regles, k].sort();
-    sauver(); calFiche = false; dessiner(); toast(r.has(k) ? 'Règles retirées ce jour' : '🩸 Règles notées');
+    sauver(); dessiner(); toast(r.has(k) ? 'Règles retirées ce jour' : '🩸 Règles notées');
   }
   else if (b.dataset.cdebut) { const k = b.dataset.cdebut; D.regles = D.regles || []; D.regles = D.regles.includes(k) ? D.regles.filter(x => x !== k) : [...D.regles, k].sort(); D.cycleInfo = Object.assign(D.cycleInfo || {}, { debut: null }); sauver(); dessiner(); }
   else if (b.dataset.cregle) { const k = b.dataset.cregle, r = joursRegles().has(k); D.reglesOui = (D.reglesOui || []).filter(x => x !== k); D.reglesNon = (D.reglesNon || []).filter(x => x !== k); (r ? D.reglesNon : D.reglesOui).push(k); sauver(); dessiner(); }
