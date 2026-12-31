@@ -267,3 +267,34 @@ p.sf-src,.soin-fiche p.sf-src{color:var(--doux);font-size:13.5px;line-height:1.4
 .ligne small.src{margin-left:8px;font-size:13px;color:var(--doux);font-weight:400}
 .barres{height:150px;margin-top:6px}.barres .b span{line-height:14px}
 .cal-grille button.choisi small,.cal-grille button.regles.choisi small{color:#fff}
+
+/* ---------- 6.9 : onglets de Ma journée, graphique par jour ---------- */
+.s-onglets.cinq{gap:4px;padding:2px 8px 0}
+.s-onglets.cinq button{font-size:12.6px;height:46px;border-radius:10px 10px 0 0;padding:0}
+.s-onglets.cinq button.choisi{height:50px}
+.s-onglets.cinq + .carte,.s-onglets.cinq + .tuiles,.s-onglets.cinq + .grand{margin-top:16px}
+.bas-carte{padding:0 16px 16px}.bas-carte .btn{margin-top:4px}
+.grand .le{margin:0;font-size:14px;font-weight:600;color:var(--doux)}
+.alerte{margin:4px 16px 12px;padding:12px 14px;border-radius:14px;background:#FDF2D5}
+.alerte p{margin:0;font-size:14px;line-height:1.4;color:#4A3A10}.alerte .btn{margin-top:10px;padding:12px}
+.g-cadre{display:flex;margin:12px 0 0;padding:0 10px 0 6px}
+.g-axes{flex:none;display:block}
+.g-def{flex:1;min-width:0;overflow-x:auto;overscroll-behavior-x:contain;border-left:1px solid #B9CBD1;scrollbar-width:thin}
+.g-def svg{display:block;max-width:none}
+.g-jour{margin:10px 14px;padding:12px 14px;border-radius:14px;background:#EDF3F5}
+.g-jour h3{margin:0 0 4px;font-size:15px}.g-jour h3 small{font-weight:600;color:var(--doux);font-size:12.5px}
+.g-jour div{display:flex;align-items:center;gap:8px;padding:5px 0;font-size:14.5px}.g-jour i{width:11px;height:11px;border-radius:3px;flex:none}.g-jour b{margin-left:auto}
+
+/* Produits : un cadre à bords ronds chacun */
+.pas-p,.lg{border:1.5px solid #C4D7DE;border-radius:16px;padding:10px 12px;background:#fff}
+.lg,.lg:last-of-type{border:1.5px solid #C4D7DE;margin:0 0 10px}
+.pc{border:1.5px solid #C4D7DE;border-radius:16px;width:100%;height:100%}
+.pc-b{position:relative;min-width:0}.pc-x{position:absolute;top:6px;right:6px;width:36px;height:36px;border-radius:50%;background:#EDF3F5;color:#38515A;font-size:15px;font-weight:700;z-index:1}
+.btn.ajoutp{display:block;text-align:center;text-decoration:none;background:var(--mer);color:#fff;margin:4px 0 8px}
+.remettre{flex:none;margin-left:auto;padding:10px 12px;border-radius:12px;background:#E4EFF3;color:var(--mer-f);font-weight:700;font-size:14px}
+/* Routine d'Axelle */
+.pli.rose{background:#FDF0F3;border:1.5px solid #F0C3CF}.pli.rose>.pli-t,.pli.rose.ouvert>.pli-t{background:#F9DDE4}.pli.rose>.pli-t>span:first-child{color:#8A3650}
+.pli.rose .pli{border-color:#F0C3CF}.pli.rose .pli.ouvert>.pli-t{background:#FBE6EB}.pli.rose .pli-t>i{border-color:#B5506C}
+.pli.rose .pas-p,.pli.rose .lg{border-color:#EBAFBF}.pli.rose .pas::before{background:#F0C3CF}.pli.rose .pas-n{background:#C9637F;color:#fff}.pli.rose .pas-c>em{color:#A8456A}
+/* Apports */
+.sc-h{margin:12px 0 4px;font-size:16px;color:var(--mer-f)}.sc-bil .sc-bar{position:relative;display:flex;overflow:visible}.sc-bar i{border-radius:0}.sc-bar u{position:absolute;top:-3px;bottom:-3px;width:2.5px;background:#22383F}.sc-bil small{display:block}
