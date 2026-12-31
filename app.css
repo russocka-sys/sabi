@@ -382,3 +382,10 @@ p.sf-src,.soin-fiche p.sf-src{color:var(--doux);font-size:13.5px;line-height:1.4
 .s-ouverte .ret,.s-ouverte .sc-bil,.s-ouverte .gestes{background:#fff;border:2px solid var(--b);border-radius:20px;padding:14px 16px}.s-ouverte .ret{padding-left:32px}.s-ouverte .gestes{padding-left:34px}
 .calt .cal-grille button.regles small{color:#7A3F38}
 #ecran:has(.s-ouverte){padding-bottom:0}.s-ouverte{padding-bottom:84px}
+/* ---------- 7.1 : couleur et trait de chaque courbe ---------- */
+.g-l{display:flex;align-items:center;gap:10px;width:100%;padding:9px 0;font-size:14.5px;text-align:left}.g-l b{margin-left:auto}.g-l .ech,.pl-tete .ech{flex:none;vertical-align:-1px}.pl-tete .ech{margin-right:5px}
+.g-jour .g-l i{width:8px;height:8px;border-radius:0;border-right:2px solid var(--doux);border-bottom:2px solid var(--doux);transform:rotate(45deg);margin:-4px 3px 0 2px}.g-jour .g-l[aria-expanded=true] i{transform:rotate(-135deg);margin-top:4px}
+.g-style{background:#fff;border-radius:16px;padding:12px;margin:2px 0 8px}.g-style p{margin:0;display:grid;grid-template-columns:repeat(6,1fr);gap:10px;justify-items:center}.g-style p>button{width:36px;height:36px;border-radius:50%}
+.g-style p>button.choisi{box-shadow:0 0 0 3px #fff,0 0 0 5.5px var(--mer-f)}
+.g-style .g-traits{grid-template-columns:repeat(4,1fr);gap:8px;margin-top:14px}.g-style .g-traits>button{width:100%;height:auto;border-radius:12px;background:#F2F6F4;padding:10px 2px 8px;display:flex;flex-direction:column;align-items:center;gap:5px}
+.g-style .g-traits>button.choisi{background:var(--bouton);box-shadow:none}.g-traits small{font-size:12px;font-weight:600}

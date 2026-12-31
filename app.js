@@ -1,7 +1,7 @@
 'use strict';
 /* Ma Santé — données gardées sur le téléphone (localStorage). */
 const CLE = 'sante-v1';
-const VERSION = '7.0';
+const VERSION = '7.1';
 const nomAppli = p => /withings/.test(p) ? 'Withings' : /healthconnect/.test(p) ? 'le téléphone' : /shealth|samsung/.test(p) ? 'Samsung Health' : /google|fit/.test(p) ? 'Google' : p === 'android' ? 'le téléphone' : p.split('.').pop();
 const FATIGUE = [['😄', 'En forme'], ['🙂', 'Bien'], ['😐', 'Moyen'], ['😩', 'Fatiguée'], ['😴', 'Épuisée']];
 if (localStorage.getItem(CLE) && !JSON.parse(localStorage.getItem(CLE)).hc && JSON.parse(localStorage.getItem(CLE)).montre) { const v = JSON.parse(localStorage.getItem(CLE)); v.hc = v.montre; localStorage.setItem(CLE, JSON.stringify(v)); }
@@ -22,7 +22,7 @@ const lireSerie = p => maBase.then(b => new Promise((ok, ko) => { const s = b.tr
 const persoDe = () => { const p = {}; Object.keys(D).forEach(k => { if (!MONTRE.includes(k)) p[k] = D[k]; }); return p; };
 // Une ligne par saisie : « fatigue/2026-12-31 », « poids/2026-12-31 », « entrees/<numéro> »…
 const LISTES = { entrees: x => x.id, sport: x => x.id, poids: x => x.jour, regles: x => x, ovuls: x => x, reglesOui: x => x, reglesNon: x => x };
-const FICHES = ['fatigue', 'temps', 'soinsDates', 'soinsRetires', 'cycleInfo'], HORS = [...MONTRE, 'maj', 'trace', 'withingsEtat', 'withingsMsg'];
+const FICHES = ['fatigue', 'temps', 'soinsDates', 'soinsRetires', 'cycleInfo', 'courbes'], HORS = [...MONTRE, 'maj', 'trace', 'withingsEtat', 'withingsMsg'];
 function plat(P) {
   const R = {}, poser = (k, v) => { let c = k, n = 2; while (c in R && JSON.stringify(R[c]) !== JSON.stringify(v)) c = k + '#' + n++; R[c] = v; };
   Object.keys(P).forEach(k => {
@@ -3422,7 +3422,15 @@ function donneesJour() {
     f: { v: D.fatigue, u: '', d: 0, trou: 2, bornes: [1, 5], dire: v => FATIGUE[v - 1][0] + ' ' + FATIGUE[v - 1][1], ech: v => FATIGUE[Math.round(v) - 1][1] } };
 }
 const direVal = (S, v) => v == null ? '—' : S.dire ? S.dire(v) : (S.d ? virg(v, S.d) : Math.round(v).toLocaleString('fr-FR')) + ' ' + S.u;
+// Couleur et trait de chaque courbe : ceux de départ, ou ceux choisis (gardés avec les saisies)
+const TRAITS = { plein: ['Plein', ''], tirets: ['Tirets', '8 6'], points: ['Pointillés', '.1 5'], mixte: ['Tiret-point', '9 5 .1 5'] };
+const styleDe = c => Object.assign({}, c, (D.courbes || {})[c.id]);
+const trait = c => `stroke="${c.c}" stroke-width="${c.t === 'points' ? 2.9 : 2.1}" stroke-linecap="round" stroke-linejoin="round"${TRAITS[c.t][1] ? ` stroke-dasharray="${TRAITS[c.t][1]}"` : ''}`;
+const extrait = c => `<svg class="ech" width="40" height="12" viewBox="0 0 40 12"><path d="M3 6H37" fill="none" ${trait(c)}/></svg>`;
+let styleVu = null;
+const reglage = c => `<section class="g-style"><p>${PALETTE.map(h => `<button data-scoul="${c.id}:${h}" class="${h === c.c ? 'choisi' : ''}" style="background:${h}" aria-label="Couleur"></button>`).join('')}</p><p class="g-traits">${Object.keys(TRAITS).map(t => `<button data-strait="${c.id}:${t}" class="${t === c.t ? 'choisi' : ''}">${extrait({ c: c.c, t })}<small>${TRAITS[t][0]}</small></button>`).join('')}</p></section>`;
 function traceJours(nb, choisies, W, Hmin, fixe) {
+  choisies = choisies.map(styleDe);
   const jours = [...Array(nb)].map((_, i) => aJour(auj(), i - nb + 1)), T = donneesJour(), regles = joursRegles(), date = (k, o) => new Date(k + 'T12:00').toLocaleDateString('fr-FR', o);
   const num = choisies.filter(c => !c.hor), hor = choisies.filter(c => c.hor), pleines = num.filter(c => jours.some(k => T[c.id].v[k] != null));
   const GR = [0, .25, .5, .75, 1], nE = pleines.length + (hor.length ? 1 : 0), lig = fixe ? Math.min(13, (Hmin - 44) / 5.4 / Math.max(1, nE)) : 11.5, bas = Math.max(36, nE * lig / 2 + 7);
@@ -3442,19 +3450,19 @@ function traceJours(nb, choisies, W, Hmin, fixe) {
   });
   if (grapheJour) { const i = jours.indexOf(grapheJour); if (i >= 0) g += `<rect x="${(X(i) - Math.max(px, 6) / 2).toFixed(1)}" y="${haut}" width="${Math.max(px, 6).toFixed(1)}" height="${h}" fill="#386F7F" opacity=".16"/>`; }
   const echelle = (c, textes) => { GR.forEach((f, n) => { g += `<text x="${la - 5}" y="${(haut + h * f + (rang - (nE - 1) / 2) * lig + F * .36).toFixed(1)}" text-anchor="end" font-size="${F.toFixed(1)}" font-weight="600" fill="${c}" style="fill:color-mix(in srgb,${c} 72%,#25363C)">${textes[n]}</text>`; }); rang++; };
-  const rayon = px > 14 ? 3 : px > 7 ? 2.2 : px > 2.5 ? 1.6 : 1.1;
+  const rayon = px > 14 ? 3.2 : px > 7 ? 2.4 : 1.1;
   pleines.forEach(c => {
     const S = T[c.id], pts = jours.map((k, i) => S.v[k] == null ? null : [i, S.v[k]]).filter(Boolean), vals = pts.map(p => p[1]);
     let lo = Math.min(...vals), hi = Math.max(...vals);
     if (S.bornes) [lo, hi] = S.bornes; else { const mg = Math.max((hi - lo) * .12, { t: .1, s: 300, r: 2 }[c.id] || .4); lo = c.id === 's' ? Math.max(0, lo - mg) : lo - mg; hi += mg; }
     const Y = v => haut + (hi - v) / (hi - lo) * h; echelle(c.c, GR.map(f => S.ech(hi - (hi - lo) * f)));
     let dd = ''; pts.forEach((p, n) => { dd += `${n && p[0] - pts[n - 1][0] <= S.trou ? 'L' : 'M'}${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)} `; });
-    g += `<path d="${dd}" fill="none" stroke="${c.c}" stroke-width="1.7" stroke-linejoin="round"/>` + pts.map(p => `<circle cx="${X(p[0]).toFixed(1)}" cy="${Y(p[1]).toFixed(1)}" r="${rayon}" fill="${c.c}"/>`).join('');
+    g += `<path d="${dd}" fill="none" ${trait(c)}/>` + pts.map(p => `<circle cx="${X(p[0]).toFixed(1)}" cy="${Y(p[1]).toFixed(1)}" r="${rayon}" fill="${c.c}"/>`).join('');
     if (px > 19 && choisies.length < 3 && c.id !== 's' && c.id !== 'f') g += pts.map(p => `<text x="${X(p[0]).toFixed(1)}" y="${(Y(p[1]) - 7).toFixed(1)}" text-anchor="middle" font-size="${px > 24 ? 9.5 : 8.4}" font-weight="600" fill="#3B4F57">${c.id === 'e' ? hm(p[1] * 36e5).replace(/ /g, '') : S.d ? virg(p[1], S.d) : Math.round(p[1])}</text>`).join('');
   });
   if (hor.length) {
     echelle('#695B54', ['100 %', '75 %', '50 %', '25 %', '0 %']); const H0 = jours.map(k => hormones(k));
-    hor.forEach(o => { let dd = '', avant = false; H0.forEach((x, i) => { if (!x) { avant = false; return; } dd += `${avant ? 'L' : 'M'}${X(i).toFixed(1)},${(haut + (1 - Math.min(1, x[o.id])) * h).toFixed(1)} `; avant = true; }); g += `<path d="${dd}" fill="none" stroke="${o.c}" stroke-width="1.8" stroke-dasharray="5 3"/>`; });
+    hor.forEach(o => { let dd = '', avant = false; H0.forEach((x, i) => { if (!x) { avant = false; return; } dd += `${avant ? 'L' : 'M'}${X(i).toFixed(1)},${(haut + (1 - Math.min(1, x[o.id])) * h).toFixed(1)} `; avant = true; }); g += `<path d="${dd}" fill="none" ${trait(o)}/>`; });
   }
   const k = jours.includes(grapheJour) ? grapheJour : auj(), hk = hormones(k);
   const valeurs = choisies.map(c => [c, c.hor ? (hk ? Math.round(Math.min(1, hk[c.id]) * 100) + ' % estimé' : '—') : direVal(T[c.id], T[c.id].v[k])]);
@@ -3465,8 +3473,8 @@ function grapheJours(nb, choisies) {
   const G = traceJours(nb, choisies, Math.max(260, ($('#ecran').clientWidth || 400) - 52), 280);
   return `<button class="g-cadre" data-plein="${nb}" data-ids="${choisies.map(c => c.id).join(',')}" aria-label="Voir le graphique en plein écran">${G.svg}</button>
     ${G.vides.length ? `<p class="petit">Aucune mesure sur cette période : ${G.vides.map(c => c.nom.toLowerCase()).join(', ')}.</p>` : ''}
-    <div class="g-jour"><h3>${G.titre}</h3>${G.valeurs.map(([c, v]) => `<div><i style="background:${c.c}"></i><span>${c.nom}</span><b>${v}</b></div>`).join('')}</div>
-    <p class="petit">Toucher le graphique : plein écran, avec les valeurs de chaque jour.${choisies.some(c => c.hor) ? ' Hormones : estimation d\'après les dates de règles, pas une mesure.' : ''}</p>`;
+    <div class="g-jour"><h3>${G.titre}</h3>${G.valeurs.map(([c, v]) => `<button class="g-l" data-style="${c.id}" aria-expanded="${styleVu === c.id}">${extrait(c)}<span>${c.nom}</span><b>${v}</b><i></i></button>${styleVu === c.id ? reglage(c) : ''}`).join('')}</div>
+    <p class="petit">Toucher une courbe de la liste : changer sa couleur et son trait. Toucher le graphique : plein écran.${choisies.some(c => c.hor) ? ' Hormones : estimation d\'après les dates de règles, pas une mesure.' : ''}</p>`;
 }
 // Plein écran couché : l'image est tournée si le téléphone est tenu droit
 const plein = document.body.appendChild(document.createElement('div')); plein.id = 'plein';
@@ -3474,7 +3482,7 @@ function dessinerPlein() {
   plein.className = pleinG ? 'ouvert' : ''; if (!pleinG) { plein.innerHTML = ''; return; }
   const droit = innerHeight > innerWidth, L = droit ? innerHeight : innerWidth, l = droit ? innerWidth : innerHeight;
   const G = pleinG.G = traceJours(pleinG.nb, COURBES.filter(c => pleinG.ids.includes(c.id)), L - 24, l - 62, true); pleinG.droit = droit;
-  plein.innerHTML = `<div class="pl" style="width:${L}px;height:${l}px;${droit ? `transform:translateX(${l}px) rotate(90deg)` : ''}"><div class="pl-tete"><h3>${G.titre}</h3><p>${G.valeurs.map(([c, v]) => `<span><i style="background:${c.c}"></i>${c.nom} <b>${v}</b></span>`).join('')}</p><button data-plfermer="1" aria-label="Fermer">✕</button></div>${G.svg}</div>`;
+  plein.innerHTML = `<div class="pl" style="width:${L}px;height:${l}px;${droit ? `transform:translateX(${l}px) rotate(90deg)` : ''}"><div class="pl-tete"><h3>${G.titre}</h3><p>${G.valeurs.map(([c, v]) => `<span>${extrait(c)}${c.nom} <b>${v}</b></span>`).join('')}</p><button data-plfermer="1" aria-label="Fermer">✕</button></div>${G.svg}</div>`;
 }
 const viserJour = e => {
   if (!pleinG || !e.target.closest('svg') || e.type === 'pointermove' && !e.buttons) return;
@@ -3493,12 +3501,13 @@ function ecranBilan() {
   return `<header class="tete bilan"><h1>Mon bilan</h1>
     <div class="periodes">${[30, 90, 180, 365].map(n => `<button data-per="${n}" class="${n === bilanJours ? 'choisi' : ''}">${n === 365 ? '1 an' : n + ' j'}</button>`).join('')}</div></header>
     <section class="carte croise">
-      <div class="choix dix">${COURBES.map(c => `<button data-courbe="${c.id}" class="${bilanVus[c.id] ? 'vu' : ''}${c.hor ? ' hor' : ''}" style="--c:${c.c}">${c.hor ? '' : c.e + ' '}${c.nom}<small>${c.hor ? 'estimée' : derniere(c.id)}</small></button>`).join('')}</div>
+      <div class="choix dix">${COURBES.map(styleDe).map(c => `<button data-courbe="${c.id}" class="${bilanVus[c.id] ? 'vu' : ''}${c.hor ? ' hor' : ''}" style="--c:${c.c}">${c.hor ? '' : c.e + ' '}${c.nom}<small>${c.hor ? 'estimée' : derniere(c.id)}</small></button>`).join('')}</div>
       ${choisies.length ? grapheJours(bilanJours, choisies) : `<p class="petit">Rien d'affiché. Toucher une donnée ci-dessus pour la voir.</p>`}
       ${bilanVus.t ? alerteTemp() : ''}
     </section>`;
 }
-const COURBES = [{ id: 't', nom: 'Température', e: '🌡️', c: '#D9A184' }, { id: 'p', nom: 'Poids', e: '⚖️', c: '#5298AA' }, { id: 'e', nom: 'Sommeil', e: '😴', c: '#366171' }, { id: 'f', nom: 'Fatigue', e: '🔋', c: '#7193B9' }, { id: 'r', nom: 'Cœur la nuit', e: '❤️', c: '#C1716B' }, { id: 's', nom: 'Pas', e: '👟', c: '#6FA78E' }, { id: 'oe', nom: 'Œstrogènes', e: '🌸', c: '#86434C', hor: 1 }, { id: 'pg', nom: 'Progestérone', e: '🌼', c: '#D5B467', hor: 1 }, { id: 'lh', nom: 'LH', e: '🥚', c: '#778642', hor: 1 }, { id: 'fsh', nom: 'FSH', e: '🌱', c: '#8D766D', hor: 1 }];
+const PALETTE = ['#E07B39', '#D6455D', '#C2578A', '#8E3B46', '#8A6D3B', '#D9A400', '#7A9A1E', '#3F9C5A', '#1FA3A3', '#3C8FD0', '#2C4A7C', '#3A4247'];
+const COURBES = [{ id: 't', nom: 'Température', e: '🌡️', c: '#E07B39', t: 'plein' }, { id: 'p', nom: 'Poids', e: '⚖️', c: '#1FA3A3', t: 'tirets' }, { id: 'e', nom: 'Sommeil', e: '😴', c: '#2C4A7C', t: 'plein' }, { id: 'f', nom: 'Fatigue', e: '🔋', c: '#D9A400', t: 'points' }, { id: 'r', nom: 'Cœur la nuit', e: '❤️', c: '#D6455D', t: 'mixte' }, { id: 's', nom: 'Pas', e: '👟', c: '#3F9C5A', t: 'tirets' }, { id: 'oe', nom: 'Œstrogènes', e: '🌸', c: '#8E3B46', t: 'tirets', hor: 1 }, { id: 'pg', nom: 'Progestérone', e: '🌼', c: '#8A6D3B', t: 'points', hor: 1 }, { id: 'lh', nom: 'LH', e: '🥚', c: '#7A9A1E', t: 'mixte', hor: 1 }, { id: 'fsh', nom: 'FSH', e: '🌱', c: '#3A4247', t: 'points', hor: 1 }];
 const bilanVus = { t: true };
 const FATIGUE_COUL =['#9AC1AC', '#C0D19C', '#E3CF93', '#E1B89A', '#CF9A92'];
 
@@ -3691,6 +3700,8 @@ $('#ecran').addEventListener('click', e => {
   else if (b.dataset.cysup) { const t = b.dataset.cysup[0], k = b.dataset.cysup.slice(1); if (t === 'r') D.regles = (D.regles || []).filter(x => x !== k); else D.ovuls = (D.ovuls || []).filter(x => x !== k); sauver(); dessiner(); }
   else if (b.dataset.jv) { jourVue = b.dataset.jv; $('#ecran').scrollTop = 0; dessiner(); }
   else if (b.dataset.hc) { if (b.dataset.hc === 'autoriser') { demandeLe = Date.now(); Sante.montreAutoriser(); } else if (b.dataset.hc === 'withings') Sante.ouvrirAppli('com.withings.wiscale2'); else if (b.dataset.hc === 'ouvrir') Sante.ouvrirHealthConnect(); else Sante.montreLire(365); }
+  else if (b.dataset.style) { styleVu = styleVu === b.dataset.style ? null : b.dataset.style; dessiner(); }
+  else if (b.dataset.scoul || b.dataset.strait) { const [id, v] = (b.dataset.scoul || b.dataset.strait).split(':'); D.courbes = Object.assign({}, D.courbes); D.courbes[id] = Object.assign({}, D.courbes[id], b.dataset.scoul ? { c: v } : { t: v }); sauver(); dessiner(); }
   else if (b.dataset.plein) { pleinG = { nb: +b.dataset.plein, ids: b.dataset.ids.split(',') }; if (!grapheJour) grapheJour = auj(); dessinerPlein(); }
   else if (b.dataset.page) { soinHaut = $('#ecran').scrollTop; soinPage = b.dataset.page; dessiner(); $('#ecran').scrollTop = 0; }
   else if (b.dataset.pferme) fermerPage();
