@@ -1,7 +1,7 @@
 'use strict';
 /* Ma Santé — données gardées sur le téléphone (localStorage). */
 const CLE = 'sante-v1';
-const VERSION = '6.3';
+const VERSION = '6.4';
 const nomAppli = p => /withings/.test(p) ? 'Withings' : /clue/.test(p) ? 'Clue' : /shealth|samsung/.test(p) ? 'Samsung Health' : /google|fit/.test(p) ? 'Google' : p === 'android' ? 'le téléphone' : p.split('.').pop();
 const FATIGUE = [['😄', 'En forme'], ['🙂', 'Bien'], ['😐', 'Moyen'], ['😩', 'Fatiguée'], ['😴', 'Épuisée']];
 if (localStorage.getItem(CLE) && !JSON.parse(localStorage.getItem(CLE)).hc) { const v = JSON.parse(localStorage.getItem(CLE)); v.hc = v.montre; localStorage.setItem(CLE, JSON.stringify(v)); }
@@ -1002,7 +1002,21 @@ const SOINS = {
     "note": 13.7,
     "avis": "moy",
     "pourquoi": "Pour les jours de frisottis, à la place d'Equave.",
-    "usage": "1 petite noisette sur cheveux essorés, sans rincer."
+    "usage": "1 petite noisette sur cheveux essorés, sans rincer.",
+    "avisRem": "Note relevée dans un moteur de recherche.",
+    "clients": [
+     {
+      "note": 4.3,
+      "nb": 176,
+      "site": "Yves Rocher Canada"
+     },
+     {
+      "note": 4.6,
+      "nb": 14,
+      "site": "Amazon Espagne"
+     }
+    ],
+    "plus": "Moins de frisottis, aide les cheveux abîmés."
    },
    {
     "k": "provost",
@@ -1091,17 +1105,20 @@ const SOINS = {
     "note": 15.8,
     "avis": "moy",
     "pourquoi": "Facultatif : arginine, caféine et biotine pour les racines. Aucun effet sur les longueurs.",
-    "usage": "Sur le cuir chevelu, selon le flacon."
+    "usage": "Sur le cuir chevelu, selon le flacon.",
+    "clientsTxt": "1 avis écrit positif, sans note",
+    "plus": "Un client en est à son deuxième flacon et voit une différence (INCI Beauty, 28/10/2026)."
    },
    {
     "k": "cienviolet",
     "type": "Cuir chevelu",
     "nom": "Sérum Hydra Purifying (violet)",
     "marque": "Cien Vital Hair",
+    "note": 11.2,
     "avis": "non",
     "pourquoi": "Fait pour les racines grasses.",
     "usage": "Inutile sans racines grasses.",
-    "noteSrc": "Aucune note publiée pour ce sérum. Une photo du dos du flacon permettra d'ajouter sa composition."
+    "noteSrc": "moyenne INCI Beauty du shampoing (10,6) et de l'après-shampoing (11,7) de la même gamme. Ce sérum lui-même n'est noté nulle part"
    }
   ]
  },
@@ -1122,16 +1139,16 @@ const SOINS = {
       "n": "Eau tiède"
      },
      {
+      "e": "🌿",
+      "g": "Apaiser",
+      "d": "Quelques gouttes",
+      "p": "centella"
+     },
+     {
       "e": "👁️",
       "g": "Contour des yeux",
       "d": "1 goutte pour les deux yeux, tapoter",
       "p": "caf"
-     },
-     {
-      "e": "🍊",
-      "g": "Éclat",
-      "d": "1 ou 2 pressions",
-      "p": "glow"
      },
      {
       "e": "🍯",
@@ -1149,8 +1166,8 @@ const SOINS = {
    },
    {
     "e": "🌙",
-    "titre": "Le soir, repos",
-    "quand": "Lundi, mercredi, jeudi et samedi",
+    "titre": "Le soir",
+    "quand": "Tous les jours sauf le mardi",
     "etapes": [
      {
       "e": "🍚",
@@ -1180,8 +1197,8 @@ const SOINS = {
    },
    {
     "e": "💜",
-    "titre": "Le soir, rétinol",
-    "quand": "Mardi et vendredi",
+    "titre": "Le mardi soir, rétinol",
+    "quand": "À commencer après 4 semaines de routine douce sans rougeur",
     "etapes": [
      {
       "e": "🍚",
@@ -1190,23 +1207,23 @@ const SOINS = {
       "p": "haru"
      },
      {
-      "e": "🌙",
-      "g": "Rétinol",
-      "d": "1 petit pois, loin des yeux et des lèvres",
-      "p": "olay"
+      "e": "🍯",
+      "g": "Protéger la peau d'abord",
+      "d": "1 noisette, attendre 10 minutes",
+      "p": "mkl"
      },
      {
-      "e": "🍯",
-      "g": "Hydrater si la peau tire",
-      "d": "10 minutes après",
-      "p": "mkl"
+      "e": "🌙",
+      "g": "Rétinol par-dessus",
+      "d": "1 petit pois, loin des yeux et des lèvres",
+      "p": "olay"
      }
     ]
    },
    {
     "e": "🏺",
-    "titre": "Le soir, soin",
-    "quand": "Dimanche : un seul des deux, une semaine sur deux",
+    "titre": "Le dimanche soir, masque",
+    "quand": "Une semaine sur deux, seulement si la peau est calme",
     "etapes": [
      {
       "e": "🍚",
@@ -1216,15 +1233,9 @@ const SOINS = {
      },
      {
       "e": "🏺",
-      "g": "Semaine 1 : masque",
-      "d": "Temps de pose écrit sur le pot, rincer",
+      "g": "Masque",
+      "d": "5 minutes, rincer avant qu'il sèche",
       "p": "masque"
-     },
-     {
-      "e": "🍵",
-      "g": "Semaine 2 : lotion aux acides",
-      "d": "Sur un coton, sans frotter",
-      "p": "tonic"
      },
      {
       "e": "🌿",
@@ -1245,7 +1256,7 @@ const SOINS = {
    [
     "Lun",
     "🌿",
-    "Repos",
+    "Douceur",
     "#E3F6EC"
    ],
    [
@@ -1257,46 +1268,47 @@ const SOINS = {
    [
     "Mer",
     "🌿",
-    "Repos",
+    "Douceur",
     "#E3F6EC"
    ],
    [
     "Jeu",
     "🌿",
-    "Repos",
+    "Douceur",
     "#E3F6EC"
    ],
    [
     "Ven",
-    "💜",
-    "Rétinol",
-    "#EFE4FF"
+    "🌿",
+    "Douceur",
+    "#E3F6EC"
    ],
    [
     "Sam",
     "🌿",
-    "Repos",
+    "Douceur",
     "#E3F6EC"
    ],
    [
     "Dim",
     "🏺",
-    "Soin",
+    "Masque",
     "#FFF2D6"
    ]
   ],
   "regles": [
+   "Peau normale et fragile : peu de produits, toujours les mêmes.",
+   "Un seul produit nouveau à la fois, avec 1 semaine d'écart. Essai de 48 heures au creux du bras avant.",
    "Rétinol : jamais pendant une grossesse, un allaitement ou un projet de grossesse.",
-   "Rétinol et acides : jamais le même soir.",
-   "SPF 50 tous les matins, même en hiver, avec le rétinol et les acides.",
-   "Peau qui brûle ou pèle : arrêter rétinol et acides, garder seulement les soirs de repos.",
-   "Produit nouveau : essai 48 heures au creux du bras."
+   "SPF 50 tous les matins, même en hiver.",
+   "Peau qui brûle, pèle ou rougit : seulement nettoyant doux, Centella et crème pendant 1 semaine.",
+   "Rougeurs qui restent : dermatologue."
   ],
   "conseils": [
    {
     "nom": "Toleriane Dermo-nettoyant · La Roche-Posay",
     "note": 16,
-    "pourquoi": "Il manque un nettoyant doux après l'huile. Sans savon, adapté aux soirs de rétinol.",
+    "pourquoi": "Il manque un nettoyant doux après l'huile. Sans savon, fait pour les peaux sensibles.",
     "q": "La Roche-Posay Toleriane dermo-nettoyant",
     "clients": [
      {
@@ -1312,6 +1324,24 @@ const SOINS = {
     ],
     "plus": "Très doux, convient aux peaux sensibles et sèches, ne tiraille pas.",
     "moins": "Démaquillage parfois incomplet."
+   },
+   {
+    "nom": "Toleriane Sensitive Fluide · La Roche-Posay",
+    "note": 16.3,
+    "pourquoi": "Hydratant pour peau sensible, sans parfum. À prendre si la crème MKL pique ou quand elle est finie.",
+    "q": "La Roche-Posay Toleriane Sensitive Fluide 40 ml",
+    "clients": [
+     {
+      "note": 4.6,
+      "nb": 401,
+      "site": "Dermstore (USA)"
+     },
+     {
+      "note": 4.5,
+      "nb": 39,
+      "site": "Lookfantastic Irlande"
+     }
+    ]
    },
    {
     "nom": "Crème lavante hydratante · CeraVe",
@@ -1396,16 +1426,26 @@ const SOINS = {
     "nom": "Lotion tonifiante EGCG, AHA et PHA",
     "marque": "Cien",
     "note": 18.3,
-    "avis": "moy",
-    "pourquoi": "Exfolie : 1 dimanche sur 2 suffit avec un rétinol dans la semaine.",
-    "usage": "Le soir, jamais le même soir que le rétinol. SPF 50 le lendemain.",
+    "avis": "non",
+    "pourquoi": "Acides exfoliants : trop fort pour une peau fragile, surtout avec un rétinol dans la semaine.",
+    "usage": "À ne pas utiliser pour le moment.",
     "al": [
      [
       "Acides exfoliants (AHA, PHA)",
       "Annoncés sur l'étiquette. Pas le même soir que le rétinol, SPF 50 le lendemain.",
       "o"
      ]
-    ]
+    ],
+    "avisRem": "Nom italien un peu différent du flacon.",
+    "clients": [
+     {
+      "note": 3.5,
+      "nb": 1,
+      "site": "test du site italien Business Online (7/10)"
+     }
+    ],
+    "plus": "Peau plus lisse et uniforme, pas de brûlure.",
+    "moins": "Rougeurs chez un ami à la peau réactive ; quantité d'acides non indiquée."
    },
    {
     "k": "masque",
@@ -1414,10 +1454,19 @@ const SOINS = {
     "marque": "Cien",
     "note": 17.2,
     "avis": "oui",
-    "pourquoi": "Nettoie les pores, 1 dimanche sur 2.",
-    "usage": "Temps de pose écrit sur le pot. Rincer avant que l'argile craquelle.",
+    "pourquoi": "Nettoie les pores, 1 dimanche sur 2. L'argile dessèche si elle reste trop longtemps.",
+    "usage": "5 minutes, rincer avant que l'argile craquelle.",
+    "pao": 12,
+    "paoSrc": "lue par une blogueuse sur ce masque",
     "rem": "Composition de la version « Pure Coconut » (2021) : à comparer avec le pot.",
-    "inci": "Aqua, Talc, Glycerin, Caprylic/capric triglyceride, Cetearyl alcohol, Montmorillonite, Polyglyceryl-3 dicitrate/stearate, Glyceryl stearate, Pentaerythrityl distearate, Illite, Cocos nucifera oil, Distarch phosphate, Panthenol, Caprylyl glycol, Parfum, Xanthan gum, Kaolin, Ethylhexylglycerin, Allantoin, Hydroxyacetophenone, Alcohol, Rosa canina fruit extract, Ci 77491, Camellia sinensis leaf extract"
+    "inci": "Aqua, Talc, Glycerin, Caprylic/capric triglyceride, Cetearyl alcohol, Montmorillonite, Polyglyceryl-3 dicitrate/stearate, Glyceryl stearate, Pentaerythrityl distearate, Illite, Cocos nucifera oil, Distarch phosphate, Panthenol, Caprylyl glycol, Parfum, Xanthan gum, Kaolin, Ethylhexylglycerin, Allantoin, Hydroxyacetophenone, Alcohol, Rosa canina fruit extract, Ci 77491, Camellia sinensis leaf extract",
+    "clients": [
+     {
+      "note": 5.0,
+      "nb": 1,
+      "site": "client Lidl, 10/10 pour toute la gamme"
+     }
+    ]
    },
    {
     "k": "gommage",
@@ -1426,11 +1475,18 @@ const SOINS = {
     "marque": "Cien",
     "note": 18.5,
     "avis": "non",
-    "pourquoi": "Grains et alcool : trop agressif pour le visage avec un rétinol et des acides. À garder pour le corps.",
+    "pourquoi": "Grains et alcool : trop agressif pour un visage fragile. À garder pour le corps.",
     "usage": "Sur les jambes et les bras, 1 fois par semaine.",
     "noteSrc": "note INCI Beauty du gommage Cien « Café & Coco », version proche",
     "rem": "Composition de la version « Pure Coconut » : à comparer avec le tube.",
-    "inci": "Aqua, Alcohol, Glyceryl stearate SE, Glycerin, Coffea arabica seed powder, Hydrated silica, Coco-glucoside, Butyrospermum parkii butter, Cocos nucifera oil, Persea gratissima oil, Panthenol, Parfum, Prunus amygdalus dulcis oil, Levulinic acid, Xanthan gum, Sodium hydroxide, Palmitic acid, Stearic acid, Tocopherol, Sodium levulinate, Glycine soja oil, Tocopheryl acetate, Helianthus annuus seed oil, Rosa canina fruit extract, Ci 77499, Camellia sinensis leaf extract, Ci 77492"
+    "inci": "Aqua, Alcohol, Glyceryl stearate SE, Glycerin, Coffea arabica seed powder, Hydrated silica, Coco-glucoside, Butyrospermum parkii butter, Cocos nucifera oil, Persea gratissima oil, Panthenol, Parfum, Prunus amygdalus dulcis oil, Levulinic acid, Xanthan gum, Sodium hydroxide, Palmitic acid, Stearic acid, Tocopherol, Sodium levulinate, Glycine soja oil, Tocopheryl acetate, Helianthus annuus seed oil, Rosa canina fruit extract, Ci 77499, Camellia sinensis leaf extract, Ci 77492",
+    "clients": [
+     {
+      "note": 5.0,
+      "nb": 1,
+      "site": "client Lidl, 10/10 pour toute la gamme"
+     }
+    ]
    },
    {
     "k": "glow",
@@ -1438,9 +1494,9 @@ const SOINS = {
     "nom": "Glow Energie C+, sérum activateur éclat",
     "marque": "Yves Rocher",
     "note": 14.4,
-    "avis": "oui",
-    "pourquoi": "Dérivé doux de vitamine C, pour le matin.",
-    "usage": "1 ou 2 pressions le matin, avant la crème.",
+    "avis": "moy",
+    "pourquoi": "Parfumé : des clients le déconseillent aux peaux sensibles. Centella passe avant.",
+    "usage": "1 matin sur 3 au plus, à la place de Centella, si la peau est calme.",
     "avisRem": "Nombre d'avis non trouvé. Note relevée dans un moteur de recherche.",
     "inci": "Aqua, Coco-caprylate/caprate, Glycerin, Diglycerin, Pentylene glycol, Undecane, C10-18 triglycerides, Sodium ascorbyl phosphate, Carpobrotus edulis extract, Tropaeolum majus flower/leaf/stem extract, Parfum, Arachidyl alcohol, Tridecane, Hydroxyacetophenone, Polyacrylate crosspolymer-6, Inositol, Betaine, Behenyl alcohol, Ethylhexylglycerin, Methyl glucose sesquistearate, Arachidyl glucoside, Citric acid, Sclerotium gum, Sodium stearoyl glutamate, Xanthan gum, Tetramethyl acetyloctahydronaphthalenes, Maris aqua, Trisodium ethylenediamine disuccinate, Tocopherol, Helianthus annuus seed oil, Dimethyl phenethyl acetate, Aphloia theiformis leaf extract, Capsanthin/capsorubin, 1,2-hexanediol, Caprylyl glycol, Tetraselmis suecica extract, Potassium sorbate",
     "clients": [
@@ -1460,7 +1516,7 @@ const SOINS = {
     "marque": "SKIN1004",
     "note": 12.5,
     "avis": "oui",
-    "pourquoi": "Apaise et répare les soirs sans rétinol.",
+    "pourquoi": "Apaise et répare : le sérum principal d'une peau fragile.",
     "usage": "Quelques gouttes sur peau propre.",
     "paoSrc": "indiquée par un site tiers",
     "avisRem": "Certains avis viennent d'échantillons gratuits.",
@@ -1488,7 +1544,7 @@ const SOINS = {
     "marque": "The Ordinary",
     "note": 12.8,
     "avis": "oui",
-    "pourquoi": "Pour les poches et les cernes.",
+    "pourquoi": "Pour les poches. À arrêter si le contour des yeux pique.",
     "usage": "1 goutte pour les deux yeux, matin ou soir. À garder au réfrigérateur.",
     "pao": 12,
     "paoSrc": "relevée sur l'emballage par Open Beauty Facts",
@@ -1515,8 +1571,8 @@ const SOINS = {
     "marque": "Olay",
     "note": 2.5,
     "avis": "moy",
-    "pourquoi": "Le plus doux des deux rétinols. 2 soirs par semaine au plus pour commencer.",
-    "usage": "1 petit pois le soir sur peau bien sèche.",
+    "pourquoi": "Le plus doux des deux rétinols. Après 4 semaines de routine douce, 1 soir par semaine.",
+    "usage": "1 petit pois, par-dessus la crème hydratante.",
     "rem": "Composition d'une version britannique sans parfum : à comparer avec le pot.",
     "avisRem": "Version américaine ; une partie des avis vient de promotions.",
     "inci": "Aqua, Dimethicone, Glycerin, Distarch Phosphate, Dimethicone Crosspolymer, Retinol, Retinyl Propionate, Tocopheryl Acetate, Caprylic/Capric Triglyceride, Niacinamide, Carnosine, Hydroxyacetophenone, Bht, Dimethiconol, Laureth-4, Laureth-7, Disodium EDTA, Polyacrylamide, Acrylates/C10-30 Alkyl Acrylate Crosspolymer, Ammonium Polyacrylate, Titanium Dioxide, C13-14 Alkane, Sodium Sulfite, Phenoxyethanol",
@@ -1569,7 +1625,7 @@ const SOINS = {
     "marque": "MKL Green Nature",
     "note": 12.6,
     "avis": "oui",
-    "pourquoi": "Pour peaux sensibles, normales à sèches. Parfumée : à arrêter si elle pique après le rétinol.",
+    "pourquoi": "Annoncée pour peaux sensibles, normales à sèches, mais parfumée : à garder seulement si elle ne pique pas.",
     "usage": "1 noisette matin et soir.",
     "inci": "Aqua (Water), Helianthus Annuus (Sunflower) Seed Oil, Octyldodecanol, Glycerin, Myristyl Myristate, Cetearyl Alcohol, Butyrospermum Parkii (Shea) Butter, Silybum Marianum Seed Oil, Sodium Hyaluronate, Royal Jelly Extract, Mel Extract (Honey Extract), Aloe Barbadensis Leaf Juice Powder, Parfum (Fragrance), Xanthan Gum, Caprylyl Glycol, Cetearyl Glucoside, Cera Alba (Beeswax), Sodium Stearoyl Glutamate, Tocopherol, Citric Acid, Hexamethylindanopyran, Tetramethyl Acetyloctahydronaphthalenes, Coumarin, Trimethylcyclopentenyl Methylisopentenol, Benzaldehyde",
     "clients": [
@@ -1588,7 +1644,7 @@ const SOINS = {
     "marque": "CeraVe",
     "note": 8.8,
     "avis": "oui",
-    "pourquoi": "Indispensable avec un rétinol. L'alcool, 2e ingrédient, peut dessécher une peau sèche.",
+    "pourquoi": "Indispensable le matin. Contient beaucoup d'alcool : à changer si elle pique ou dessèche.",
     "usage": "Tous les matins, 2 doigts de produit, en dernier.",
     "avisRem": "Home Tester Club : des testeurs qui ont pu recevoir le produit. Note relevée dans un moteur de recherche.",
     "inci": "Aqua / Water, Alcohol Denat, Diisopropyl Sebacate, Dicaprylyl Carbonate, Bis-Ethylhexyloxyphenol Methoxyphenyl Triazine, Ethylhexyl Triazone, Butyl Methoxydibenzoylmethane, Isopropyl Myristate, Glycerin, Niacinamide, Silica, Propylene Glycol Dicaprylate/Dicaprate, Tocopherol, Potassium Cetyl Phosphate, Copernicia Cerifera Cera / Carnauba Wax, Diethylamino Hydroxybenzoyl Hexyl Benzoate, Stearic Acid, Ceramide NP, Ceramide AP, Ceramide EOP, Carbomer, Glyceryl Stearate, Triethanolamine, Cetearyl Alcohol, Behentrimonium Methosulfate, Triethyl Citrate, Silica Silylate, Sodium Lauroyl Lactylate, Myristic Acid, Perlite, Cholesterol, Palmitic Acid, Chlorphenesin, Hydroxyacetophenone, Citric Acid, Caprylyl Glycol, Trisodium Ethylenediamine Disuccinate, Xanthan Gum, Phytosphingosine, Acrylates/C10-30 Alkyl Acrylate Crosspolymer, Benzoic Acid, PEG-100 Stearate",
@@ -1768,6 +1824,7 @@ const SOINS = {
     "type": "Vitamines",
     "nom": "Multivitamines, 15 nutriments",
     "marque": "Essentials by Novoma",
+    "note": 17.0,
     "avis": "oui",
     "pourquoi": "La base : 15 nutriments, sans dose excessive.",
     "usage": "2 gélules par jour avec un grand verre d'eau. Cure de 3 mois conseillée par la marque.",
@@ -1789,7 +1846,7 @@ const SOINS = {
      ]
     ],
     "inci": "Complexe bisglycinate de magnésium (80% bisglycinate de magnésium, 20% oxyde de magnésium), gélule végétale (hydroxypropylméthylcellulose), acide L-ascorbique, acétate de D-alpha-tocophéryle, bisglycinate de zinc, acide folique, nicotinamide, L-sélénométhionine, D-pantothénate de calcium, acétate de rétinyle, D-biotine, cyanocobalamine, pyridoxal 5'-phosphate, cholécalciférol (lichen), riboflavine, chlorhydrate de thiamine",
-    "noteSrc": "Aucune note de composition publiée pour ce complément.",
+    "noteSrc": "note estimée par Claude, aucune n'est publiée : forme des ingrédients 6,5/8, dose 5,5/6, additifs 3/3, clarté de l'étiquette 2/3",
     "nutri": [
      [
       "Magnésium",
@@ -1881,6 +1938,7 @@ const SOINS = {
     "type": "Vitamines",
     "nom": "Biotine 450 µg, sélénium et zinc",
     "marque": "Essentials by Novoma",
+    "note": 16.8,
     "avis": "moy",
     "pourquoi": "Utile surtout en cas de carence, ce qui est rare. Jamais en même temps que les multivitamines.",
     "usage": "1 gélule par jour au repas.",
@@ -1902,7 +1960,7 @@ const SOINS = {
      ]
     ],
     "inci": "Amidon de riz, gomme d'acacia, gélule végétale (agent d'enrobage : hydroxypropylméthylcellulose), bisglycinate de zinc, farine de coco, L-sélénométhionine, D-biotine",
-    "noteSrc": "Aucune note de composition publiée pour ce complément.",
+    "noteSrc": "note 4,2/5 du test les-calories.com, site à liens commerciaux",
     "nutri": [
      [
       "Biotine",
@@ -1934,6 +1992,7 @@ const SOINS = {
     "type": "Vitamines",
     "nom": "Vitamine D3 + K2 kids",
     "marque": "Gloryfeel",
+    "note": 17.5,
     "avis": "oui",
     "pourquoi": "Version enfants, mais 1 goutte (500 UI) convient aussi à un adulte, surtout en hiver.",
     "usage": "1 goutte par jour. Ne pas ajouter un autre produit avec de la vitamine D.",
@@ -1950,7 +2009,7 @@ const SOINS = {
      ]
     ],
     "inci": "Huile de coco (huile MCT), vitamine D (cholécalciférol issu de lichen), vitamine K2 (ménaquinone-7, 99,7+% all-trans, K2VITAL)",
-    "noteSrc": "Aucune note de composition publiée pour ce complément.",
+    "noteSrc": "note estimée par Claude, aucune n'est publiée : forme des ingrédients 8/8, dose 4,5/6, additifs 3/3, clarté de l'étiquette 2/3",
     "nutri": [
      [
       "Vitamine D3",
@@ -1967,6 +2026,11 @@ const SOINS = {
     "avisRem": "Même marque, mais gouttes pour adultes. Note relevée dans un moteur de recherche.",
     "clients": [
      {
+      "note": 4.7,
+      "nb": 2655,
+      "site": "Amazon Allemagne, version adulte"
+     },
+     {
       "note": 4.9,
       "nb": 322,
       "site": "boutique Gloryfeel, version adulte"
@@ -1978,6 +2042,7 @@ const SOINS = {
     "type": "Minéraux",
     "nom": "Magnésium bisglycinate + B6",
     "marque": "Nutrimea",
+    "note": 17.4,
     "avis": "oui",
     "pourquoi": "Forme bien tolérée. 3 gélules (300 mg) dépassent le repère européen de 250 mg par jour en complément.",
     "usage": "1 gélule au dîner avec les multivitamines, 2 sans elles.",
@@ -1999,7 +2064,7 @@ const SOINS = {
      ]
     ],
     "inci": "Bisglycinate de magnésium, chlorhydrate de pyridoxine, gélule végétale (hydroxypropylméthylcellulose), antiagglomérants : acides gras et carbonate de magnésium",
-    "noteSrc": "Aucune note de composition publiée pour ce complément.",
+    "noteSrc": "note 8,7/10 du comparatif EDP Nutrition, site à liens commerciaux",
     "nutri": [
      [
       "Magnésium",
@@ -2029,6 +2094,7 @@ const SOINS = {
     "type": "Minéraux",
     "nom": "Fer doux 25 mg",
     "marque": "Solgar",
+    "note": 16.4,
     "avis": "moy",
     "pourquoi": "Seulement si une prise de sang montre un manque : trop de fer est toxique.",
     "usage": "1 gélule par jour, à 2 heures du thé, du café, des laitages et du zinc.",
@@ -2050,7 +2116,7 @@ const SOINS = {
      ]
     ],
     "inci": "Bisglycinate de fer (Ferrochel), cellulose microcristalline, hydroxypropylméthylcellulose (gélule), stéarate de magnésium végétal",
-    "noteSrc": "Aucune note de composition publiée pour ce complément.",
+    "noteSrc": "note 8,2/10 du test Super Achiever Club, site à liens commerciaux",
     "nutri": [
      [
       "Fer (bisglycinate)",
@@ -2080,6 +2146,7 @@ const SOINS = {
     "type": "Plantes",
     "nom": "Ginger Shot",
     "marque": "Detox Organica",
+    "note": 10,
     "avis": "moy",
     "pourquoi": "Boisson d'épices, pas un soin. Le poivre augmente l'absorption du curcuma : à prendre de temps en temps, pas en cure.",
     "usage": "½ cuillère à café dans une boisson, 2 ou 3 fois par semaine au plus.",
@@ -2106,7 +2173,7 @@ const SOINS = {
      ]
     ],
     "inci": "Gingembre, Curcuma, Cayenne, Poivre noir, Poudre de jus d'orange",
-    "noteSrc": "Aucune note de composition publiée pour ce complément.",
+    "noteSrc": "note estimée par Claude, aucune n'est publiée : forme des ingrédients 5/8, dose 1/6, additifs 3/3, clarté de l'étiquette 1/3",
     "allerg": "Pas de liste d'allergènes trouvée.",
     "clients": [
      {
@@ -2183,8 +2250,8 @@ const rond = p => p.note == null && p.clients && p.clients.length
   : `<span class="note" style="background:${couleurNote(p.note)}">${p.note == null ? '?' : fr(p.note)}<small>/20</small></span>`;
 const milliers = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
 const etoiles = n => `<span class="et5" style="--p:${n * 20}%">★★★★★</span>`;
-const clientsCourt = p => p.clients && p.clients.length ? `<small class="cl">${etoiles(p.clients[0].note)} ${fr(p.clients[0].note)}/5${p.clients[0].nb ? ` · ${milliers(p.clients[0].nb)} avis` : ''}</small>` : '<small class="cl">Pas d\'avis client trouvé</small>';
-const clientsFiche = p => `<h3>Avis des clients</h3>${p.clients && p.clients.length ? p.clients.map(c => `<div class="sf-cl">${etoiles(c.note)}<b>${fr(c.note)}/5</b><span>${c.nb ? milliers(c.nb) + ' avis · ' : ''}${esc(c.site)}</span></div>`).join('') : '<p>Aucun avis client trouvé pour ce produit.</p>'}${p.clients && p.clients.length ? `<p class="sf-src">${esc([p.clients.reduce((s, c) => s + (c.nb || 0), 0) < 10 && p.clients[0].nb ? 'Très peu d\'avis : note peu fiable.' : '', p.avisRem || ''].filter(Boolean).join(' '))}</p>` : ''}
+const clientsCourt = p => p.clients && p.clients.length ? `<small class="cl">${etoiles(p.clients[0].note)} ${fr(p.clients[0].note)}/5${p.clients[0].nb ? ` · ${milliers(p.clients[0].nb)} avis` : ''}</small>` : `<small class="cl">${p.clientsTxt ? esc(p.clientsTxt) : 'Pas d\'avis client trouvé'}</small>`;
+const clientsFiche = p => `<h3>Avis des clients</h3>${p.clients && p.clients.length ? p.clients.map(c => `<div class="sf-cl">${etoiles(c.note)}<b>${fr(c.note)}/5</b><span>${c.nb ? milliers(c.nb) + ' avis · ' : ''}${esc(c.site)}</span></div>`).join('') : `<p>${p.clientsTxt ? esc(p.clientsTxt) + '.' : 'Aucun avis client trouvé pour ce produit.'}</p>`}${p.clients && p.clients.length ? `<p class="sf-src">${esc([p.clients.reduce((s, c) => s + (c.nb || 0), 0) < 10 && p.clients[0].nb ? 'Très peu d\'avis : note peu fiable.' : '', p.avisRem || ''].filter(Boolean).join(' '))}</p>` : ''}
   ${p.fins ? `<div class="sf-ret f"><b>Cheveux fins ou bouclés</b><p>${esc(p.fins)}</p></div>` : ''}${p.plus ? `<div class="sf-ret p"><b>👍 Ce qu'ils aiment</b><p>${esc(p.plus)}</p></div>` : ''}${p.moins ? `<div class="sf-ret m"><b>👎 Ce qu'ils reprochent</b><p>${esc(p.moins)}</p></div>` : ''}`;
 const AVIS = { oui: ['✅', 'Adapté'], moy: ['🟠', 'À utiliser peu'], non: ['⛔', 'Pas adapté'] };
 const amazon = q => 'https://www.amazon.fr/s?k=' + encodeURIComponent(q).replace(/%20/g, '+');
