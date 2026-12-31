@@ -1,7 +1,7 @@
 'use strict';
 /* Ma Santé — données gardées sur le téléphone (localStorage). */
 const CLE = 'sante-v1';
-const VERSION = '6.0';
+const VERSION = '6.1';
 const nomAppli = p => /withings/.test(p) ? 'Withings' : /clue/.test(p) ? 'Clue' : /shealth|samsung/.test(p) ? 'Samsung Health' : /google|fit/.test(p) ? 'Google' : p === 'android' ? 'le téléphone' : p.split('.').pop();
 const FATIGUE = [['😄', 'En forme'], ['🙂', 'Bien'], ['😐', 'Moyen'], ['😩', 'Fatiguée'], ['😴', 'Épuisée']];
 if (localStorage.getItem(CLE) && !JSON.parse(localStorage.getItem(CLE)).hc) { const v = JSON.parse(localStorage.getItem(CLE)); v.hc = v.montre; localStorage.setItem(CLE, JSON.stringify(v)); }
@@ -426,7 +426,62 @@ function phaseDuJour(k) {
 // ---- Soins : produits possédés et routine conseillée (remplis d'après les photos envoyées à Claude) ----
 // produits : { nom, marque, type, usage } ; routine : { moment, etapes: [texte] }
 const SOINS = {
-  cheveux: { nom: 'Cheveux', e: '💇‍♀️', c: 'linear-gradient(135deg,#B56BFF,#FF7FB0)', produits: [], routine: [] },
+  cheveux: { nom: 'Cheveux', e: '💇‍♀️', c: 'linear-gradient(135deg,#B56BFF,#FF7FB0)',
+    routine: [
+      { moment: 'Avant le lavage · 1 fois par semaine', etapes: [
+        'Longueurs sèches : quelques gouttes d\'huile d\'amande douce So\'Bio, 30 minutes.',
+        'Racines grasses : sérum violet Cien sur le cuir chevelu, en suivant le temps indiqué sur le flacon.'] },
+      { moment: 'Lavage habituel', etapes: [
+        'Shampoing Garnier Méthode Boucles (étape 1), sur le cuir chevelu seulement.',
+        'Après-shampoing KeraCare Humecto sur les longueurs, démêler, rincer.'] },
+      { moment: 'Lavage soin · 1 fois par semaine', etapes: [
+        'Shampoing Garnier Méthode Boucles.',
+        'Masque Garnier Méthode Boucles (étape 2) à la place de l\'après-shampoing. Temps de pose : celui du pot.',
+        '1 fois sur 2, si les longueurs cassent : masque Pantene Keratin à la place.'] },
+      { moment: 'Lavages spéciaux · à la place du shampoing habituel', etapes: [
+        'Reflets jaunes (cheveux blonds ou méchés) : Fanola No Yellow, avec des gants, 1 minute la première fois, bien rincer, puis masque. Toutes les 1 à 2 semaines.',
+        'Racines lourdes : Ultra Doux 5 plantes, toutes les 2 semaines. Pas la même semaine que Fanola.'] },
+      { moment: 'Après le lavage · cheveux essorés', etapes: [
+        'Revlon Equave boucles : agiter, vaporiser, démêler. Ne pas rincer.',
+        'Sérum Redken sur les longueurs et les pointes. Ne pas rincer.',
+        'Avant un séchage chaud : spray Franck Provost (protège de la chaleur).',
+        'Pour finir : 1 pression d\'huile Fino sur les pointes.'] },
+      { moment: 'Les jours sans lavage', etapes: [
+        'Boucles à réveiller : spray Garnier Raviveur (étape 4), froisser avec les mains.',
+        'Le soir, si les pointes sont sèches : un peu de sérum Redken.',
+        'Racines à fortifier : sérum rouge Cien sur le cuir chevelu, en suivant le flacon. Pas le même jour que le sérum violet.'] },
+      { moment: 'À ne pas cumuler le même jour', etapes: [
+        'Une seule huile : Fino ou Kérastase.',
+        'Un seul démêlant : Revlon ou Wella.',
+        'Un seul masque ou après-shampoing.'] },
+      { moment: 'À finir un par un, sans racheter', etapes: [
+        'Klorane Mangue, Klorane Figuier de Barbarie et Herbal Essences Argan : à la place du shampoing Garnier Boucles.',
+        'Ultra Doux Eau de riz et Pantene Smooth & Sleek : pour les jours de coiffure lisse.'] },
+    ],
+    produits: [
+      { type: 'Shampoings', nom: 'Fructis Méthode Boucles, étape 1', marque: 'Garnier', usage: 'Hydrate les boucles. Sans sulfate ni silicone. Le shampoing principal.' },
+      { type: 'Shampoings', nom: 'No Yellow', marque: 'Fanola', usage: 'Violet, neutralise les reflets jaunes. Avec des gants.' },
+      { type: 'Shampoings', nom: 'Ultra Doux Détox 5 plantes', marque: 'Garnier', usage: 'Purifie le cuir chevelu.' },
+      { type: 'Shampoings', nom: 'Shampoing à la Mangue', marque: 'Klorane', usage: 'Nourrit les cheveux secs.' },
+      { type: 'Shampoings', nom: 'Désaltérant au Figuier de Barbarie', marque: 'Klorane', usage: 'Pour cheveux déshydratés et ternes.' },
+      { type: 'Shampoings', nom: 'Réparation huile d\'argan', marque: 'Herbal Essences', usage: 'Pour cheveux abîmés. Sans silicone.' },
+      { type: 'Shampoings', nom: 'Ultra Doux Eau de riz & amidon', marque: 'Garnier', usage: 'Lissant, pour cheveux longs.' },
+      { type: 'Shampoings', nom: 'Smooth & Sleek', marque: 'Pantene', usage: 'Lissant.' },
+      { type: 'Après-shampoings et masques', nom: 'Humecto Creme Conditioner', marque: 'KeraCare', usage: 'Après-shampoing hydratant, démêle. À rincer.' },
+      { type: 'Après-shampoings et masques', nom: 'Masque Méthode Boucles, étape 2', marque: 'Garnier Fructis', usage: 'Hydrate les boucles. 1 fois par semaine.' },
+      { type: 'Après-shampoings et masques', nom: 'Keratin Protect Mask', marque: 'Pantene', usage: 'Pour longueurs abîmées.' },
+      { type: 'Après-shampoings et masques', nom: 'Baume disciplinant Réparation', marque: 'Yves Rocher', usage: 'Pour cheveux abîmés et cassants. Suivre le mode d\'emploi du tube.' },
+      { type: 'Sprays et sérums sans rinçage', nom: 'Equave spécial boucles', marque: 'Revlon Professional', usage: 'Démêle et définit les boucles. Agiter avant.' },
+      { type: 'Sprays et sérums sans rinçage', nom: 'Elements Renewing Leave-in Spray', marque: 'Wella', usage: 'Démêlant à l\'aloe vera. En alternance avec Revlon.' },
+      { type: 'Sprays et sérums sans rinçage', nom: 'Raviveur de boucles, étape 4', marque: 'Garnier Fructis', usage: 'Entre deux lavages.' },
+      { type: 'Sprays et sérums sans rinçage', nom: 'Acidic Bonding Concentrate 24/7', marque: 'Redken', usage: 'Répare les longueurs. Jour ou nuit, cheveux humides ou secs.' },
+      { type: 'Sprays et sérums sans rinçage', nom: 'Spray Brillance 5-en-1', marque: 'Franck Provost', usage: 'Avant le sèche-cheveux : protège de la chaleur, anti-frisottis.' },
+      { type: 'Huiles', nom: 'Hair Oil Serum Airy Smooth', marque: 'Fino', usage: '1 à 2 pressions sur les pointes.' },
+      { type: 'Huiles', nom: 'Elixir Ultime, l\'huile originale', marque: 'Kérastase', usage: 'Sur les pointes, pour la brillance.' },
+      { type: 'Huiles', nom: 'Huile d\'amande douce', marque: 'So\'Bio étic', usage: 'En bain d\'huile avant le lavage.' },
+      { type: 'Cuir chevelu', nom: 'Sérum Hydra Purifying (violet)', marque: 'Cien Vital Hair', usage: 'Acide salicylique. Pour racines grasses. À éviter si le cuir chevelu est irrité.' },
+      { type: 'Cuir chevelu', nom: 'Sérum fortifiant (rouge)', marque: 'Cien Vital Hair', usage: 'Arginine, caféine et biotine. Pour cheveux fragilisés, aux racines.' },
+    ] },
   visage: { nom: 'Visage', e: '🧖‍♀️', c: 'linear-gradient(135deg,#FF9A8B,#FFC46B)', produits: [], routine: [] },
 };
 let soinVue = 'cheveux';
@@ -436,7 +491,7 @@ function ecranSoins() {
   return `<header class="tete soins"><div class="sous">Mes produits et ma routine</div><h1>Soins</h1>
     <div class="periodes">${Object.entries(SOINS).map(([k, s]) => `<button data-soin="${k}" class="${k === soinVue ? 'choisi' : ''}">${s.e} ${s.nom}</button>`).join('')}</div></header>
     <section class="carte">${tete(S.e, 'Ma routine')}${S.routine.length ? S.routine.map(r => `<div class="soin-moment"><b>${esc(r.moment)}</b><ol>${r.etapes.map(x => `<li>${esc(x)}</li>`).join('')}</ol></div>`).join('') : '<p class="petit">Votre routine apparaîtra ici, une fois vos produits ajoutés.</p>'}</section>
-    <section class="carte">${tete('🧴', 'Mes produits')}${S.produits.length ? `<div class="liste" style="padding:0 16px 14px">${S.produits.map(p => `<div class="soin-produit"><b>${esc(p.nom)}</b><small>${esc([p.marque, p.type].filter(Boolean).join(' · '))}</small>${p.usage ? `<p>${esc(p.usage)}</p>` : ''}</div>`).join('')}</div>` : '<p class="petit">Aucun produit pour le moment. Envoyez leurs photos à Claude dans la conversation.</p>'}</section>`;
+    <section class="carte">${tete('🧴', 'Mes produits')}${S.produits.length ? `<div class="liste" style="padding:0 16px 14px">${S.produits.map((p, n) => `${n && S.produits[n - 1].type === p.type ? '' : `<h3 class="soin-groupe">${esc(p.type)}</h3>`}<div class="soin-produit"><b>${esc(p.nom)}</b><small>${esc(p.marque)}</small>${p.usage ? `<p>${esc(p.usage)}</p>` : ''}</div>`).join('')}</div>` : '<p class="petit">Aucun produit pour le moment. Envoyez leurs photos à Claude dans la conversation.</p>'}</section>`;
 }
 let tempDur = 90;
 function ecranTemperature() {
