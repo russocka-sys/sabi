@@ -1,7 +1,7 @@
 'use strict';
 /* Ma Santé — données gardées sur le téléphone (localStorage). */
 const CLE = 'sante-v1';
-const VERSION = '6.2';
+const VERSION = '6.3';
 const nomAppli = p => /withings/.test(p) ? 'Withings' : /clue/.test(p) ? 'Clue' : /shealth|samsung/.test(p) ? 'Samsung Health' : /google|fit/.test(p) ? 'Google' : p === 'android' ? 'le téléphone' : p.split('.').pop();
 const FATIGUE = [['😄', 'En forme'], ['🙂', 'Bien'], ['😐', 'Moyen'], ['😩', 'Fatiguée'], ['😴', 'Épuisée']];
 if (localStorage.getItem(CLE) && !JSON.parse(localStorage.getItem(CLE)).hc) { const v = JSON.parse(localStorage.getItem(CLE)); v.hc = v.montre; localStorage.setItem(CLE, JSON.stringify(v)); }
@@ -425,79 +425,1829 @@ function phaseDuJour(k) {
 }
 // ---- Soins : produits possédés et routine conseillée (remplis d'après les photos envoyées à Claude) ----
 // produits : { nom, marque, type, usage } ; routine : { moment, etapes: [texte] }
+// Données des soins, relevées le 31/12/2026
 const SOINS = {
-  cheveux: { nom: 'Cheveux', e: '💇‍♀️', c: 'linear-gradient(135deg,#B56BFF,#FF7FB0)',
-    routine: [
-      { moment: 'Règle de base · cheveux bouclés, très fins, poreux', etapes: [
-        'Petites quantités : trop de produit aplatit les boucles fines.',
-        'Soins sur les longueurs et les pointes seulement, jamais aux racines.',
-        'Eau tiède, puis dernier rinçage plus frais.'] },
-      { moment: 'Lavage habituel', etapes: [
-        'Shampoing Garnier Méthode Boucles (étape 1), sur le cuir chevelu seulement.',
-        'Après-shampoing KeraCare Humecto : une noisette sur les longueurs, démêler, bien rincer.'] },
-      { moment: 'Lavage soin · 1 fois par semaine', etapes: [
-        'Shampoing Garnier Méthode Boucles.',
-        'À la place de l\'après-shampoing, une semaine sur deux : masque Garnier Méthode Boucles (étape 2), puis masque Pantene Keratin la semaine suivante.',
-        'Une noix suffit. Temps de pose : celui du pot. Bien rincer.'] },
-      { moment: 'Après le lavage · cheveux humides', etapes: [
-        'Presser dans une serviette douce ou un t-shirt en coton, sans frotter.',
-        'Revlon Equave boucles : agiter, 3 ou 4 pulvérisations, démêler. Ne pas rincer.',
-        'Sérum Redken : une petite dose sur les longueurs et les pointes, puis froisser. Ne pas rincer.',
-        'Avant un séchage chaud : spray Franck Provost (protège de la chaleur). Air tiède, avec un diffuseur.',
-        'Cheveux secs : une demi-pression d\'huile Fino sur les pointes, seulement si elles frisottent.'] },
-      { moment: 'Les jours sans lavage', etapes: [
-        'Spray Garnier Raviveur (étape 4), froisser avec les mains.',
-        'Le soir, si les pointes sont sèches : une goutte de sérum Redken.'] },
-      { moment: 'De temps en temps', etapes: [
-        'Reflets jaunes (cheveux blonds ou méchés) : Fanola No Yellow, avec des gants, 1 minute au plus. Les cheveux poreux prennent vite le violet. Masque ensuite. Toutes les 2 semaines au maximum.',
-        'Boucles lourdes ou ternes : Ultra Doux 5 plantes, 1 fois par mois, puis masque.',
-        'Pointes très sèches : 3 ou 4 gouttes d\'huile d\'amande douce, 20 minutes avant le shampoing.',
-        'Volume aux racines : sérum rouge Cien sur le cuir chevelu, en suivant le flacon.'] },
-      { moment: 'À ne pas cumuler le même jour', etapes: [
-        'Une seule huile : Fino ou Kérastase.',
-        'Un seul démêlant : Revlon ou Wella.',
-        'Un seul masque ou après-shampoing.'] },
-      { moment: 'Moins adaptés à ces cheveux', etapes: [
-        'Risquent d\'alourdir : Klorane Mangue, baume Yves Rocher, huile Kérastase. En très petite quantité.',
-        'Lissants, détendent les boucles : Ultra Doux Eau de riz, Pantene Smooth & Sleek. Pour les jours de coiffure lisse.',
-        'Pour racines grasses : sérum violet Cien. Seulement en cas de besoin.',
-        'À finir à la place du shampoing Garnier Boucles : Klorane Figuier de Barbarie, Herbal Essences Argan.'] },
+ "cheveux": {
+  "nom": "Cheveux",
+  "e": "💇‍♀️",
+  "c": "linear-gradient(135deg,#B56BFF,#FF7FB0)",
+  "schemas": [
+   {
+    "e": "🚿",
+    "titre": "Lavage habituel",
+    "quand": "1 fois par semaine",
+    "etapes": [
+     {
+      "e": "🫧",
+      "g": "Laver les racines",
+      "d": "1 noisette, masser 1 minute, rincer à l'eau tiède",
+      "p": "figuier"
+     },
+     {
+      "e": "🥣",
+      "g": "Adoucir les longueurs",
+      "d": "1 noix, jamais aux racines, démêler aux doigts, bien rincer",
+      "p": "g2"
+     },
+     {
+      "e": "👕",
+      "g": "Essorer",
+      "d": "Presser sans frotter",
+      "n": "T-shirt en coton"
+     },
+     {
+      "e": "💦",
+      "g": "Démêler",
+      "d": "Agiter, 3 ou 4 pulvérisations, sans rincer",
+      "p": "equave"
+     },
+     {
+      "e": "💧",
+      "g": "Réparer les pointes",
+      "d": "1 petite noisette, sans rincer",
+      "p": "redken"
+     },
+     {
+      "e": "🌀",
+      "g": "Dessiner les boucles",
+      "d": "À acheter : voir Produits conseillés",
+      "n": "Gelée légère"
+     },
+     {
+      "e": "🌬️",
+      "g": "Sécher",
+      "d": "Froisser vers le haut, ne plus toucher",
+      "n": "Air libre ou diffuseur tiède"
+     }
+    ]
+   },
+   {
+    "e": "💜",
+    "titre": "Lavage soin",
+    "quand": "1 fois par semaine",
+    "etapes": [
+     {
+      "e": "🌰",
+      "g": "Avant de mouiller",
+      "d": "3 ou 4 gouttes sur les pointes, 20 minutes",
+      "p": "sobio"
+     },
+     {
+      "e": "🫧",
+      "g": "Laver les racines",
+      "d": "Masser, rincer",
+      "p": "figuier"
+     },
+     {
+      "e": "🏺",
+      "g": "Masque",
+      "d": "2 semaines sur 3 : temps de pose écrit sur le pot",
+      "p": "g2"
+     },
+     {
+      "e": "🧱",
+      "g": "Ou masque réparateur",
+      "d": "1 semaine sur 3, à la place de l'autre masque",
+      "p": "pantm"
+     },
+     {
+      "e": "💦",
+      "g": "Démêler",
+      "d": "3 ou 4 pulvérisations",
+      "p": "equave"
+     },
+     {
+      "e": "🌀",
+      "g": "Dessiner les boucles",
+      "d": "Puis séchage à l'air ou au diffuseur",
+      "n": "Gelée légère"
+     }
+    ]
+   },
+   {
+    "e": "✨",
+    "titre": "Entre deux lavages",
+    "quand": "2 fois par semaine",
+    "etapes": [
+     {
+      "e": "💦",
+      "g": "Réveiller les boucles",
+      "d": "3 pulvérisations, froisser avec les mains",
+      "p": "g4"
+     },
+     {
+      "e": "🌙",
+      "g": "Le soir, pointes sèches",
+      "d": "1 goutte",
+      "p": "redken"
+     },
+     {
+      "e": "💛",
+      "g": "Frisottis",
+      "d": "1 seule goutte sur les pointes",
+      "p": "keras"
+     }
+    ]
+   },
+   {
+    "e": "🍃",
+    "titre": "Grand nettoyage",
+    "quand": "1 fois par mois, quand les boucles sont lourdes",
+    "etapes": [
+     {
+      "e": "🍋",
+      "g": "Enlever les dépôts",
+      "d": "1 seul shampoing, sur cheveux bien mouillés",
+      "p": "plantes"
+     },
+     {
+      "e": "🏺",
+      "g": "Masque juste après",
+      "d": "Temps de pose écrit sur le pot",
+      "p": "g2"
+     }
+    ]
+   }
+  ],
+  "semaine": [
+   [
+    "Lun",
+    "😌",
+    "Repos",
+    "#F6F2FA"
+   ],
+   [
+    "Mar",
+    "💦",
+    "Raviver",
+    "#E4F2FF"
+   ],
+   [
+    "Mer",
+    "🚿",
+    "Lavage",
+    "#EFE4FF"
+   ],
+   [
+    "Jeu",
+    "😌",
+    "Repos",
+    "#F6F2FA"
+   ],
+   [
+    "Ven",
+    "💦",
+    "Raviver",
+    "#E4F2FF"
+   ],
+   [
+    "Sam",
+    "😌",
+    "Repos",
+    "#F6F2FA"
+   ],
+   [
+    "Dim",
+    "💜",
+    "Lavage soin",
+    "#FFE6EF"
+   ]
+  ],
+  "regles": [
+   "Cheveux très fins : toujours de petites doses, sur les longueurs seulement.",
+   "Cheveux poreux : ils absorbent vite et sèchent vite. Eau tiède, jamais très chaude.",
+   "Une seule huile, un seul démêlant et un seul masque le même jour.",
+   "Sèche-cheveux chaud : spray Franck Provost avant."
+  ],
+  "conseils": [
+   {
+    "nom": "Boost Curl, gelée capillaire · Les Secrets de Loly",
+    "note": 18.8,
+    "pourquoi": "Il manque un produit qui fixe la boucle sans l'alourdir. Une noisette sur cheveux mouillés, froisser.",
+    "q": "Les Secrets de Loly Boost Curl gelée",
+    "clients": [
+     {
+      "note": 5.0,
+      "nb": 4,
+      "site": "Pharmacie des Drakkars"
+     }
     ],
-    produits: [
-      { type: 'Shampoings', nom: 'Fructis Méthode Boucles, étape 1', marque: 'Garnier', usage: 'Hydrate les boucles. Sans sulfate ni silicone. Le shampoing principal.' },
-      { type: 'Shampoings', nom: 'No Yellow', marque: 'Fanola', usage: 'Violet, neutralise les reflets jaunes. Avec des gants, 1 minute au plus.' },
-      { type: 'Shampoings', nom: 'Ultra Doux Détox 5 plantes', marque: 'Garnier', usage: 'Purifie le cuir chevelu.' },
-      { type: 'Shampoings', nom: 'Shampoing à la Mangue', marque: 'Klorane', usage: 'Nourrit les cheveux secs.' },
-      { type: 'Shampoings', nom: 'Désaltérant au Figuier de Barbarie', marque: 'Klorane', usage: 'Pour cheveux déshydratés et ternes.' },
-      { type: 'Shampoings', nom: 'Réparation huile d\'argan', marque: 'Herbal Essences', usage: 'Pour cheveux abîmés. Sans silicone.' },
-      { type: 'Shampoings', nom: 'Ultra Doux Eau de riz & amidon', marque: 'Garnier', usage: 'Lissant, pour cheveux longs.' },
-      { type: 'Shampoings', nom: 'Smooth & Sleek', marque: 'Pantene', usage: 'Lissant.' },
-      { type: 'Après-shampoings et masques', nom: 'Humecto Creme Conditioner', marque: 'KeraCare', usage: 'Après-shampoing hydratant, démêle. À rincer.' },
-      { type: 'Après-shampoings et masques', nom: 'Masque Méthode Boucles, étape 2', marque: 'Garnier Fructis', usage: 'Hydrate les boucles. Une semaine sur deux.' },
-      { type: 'Après-shampoings et masques', nom: 'Keratin Protect Mask', marque: 'Pantene', usage: 'Renforce les longueurs poreuses. Une semaine sur deux.' },
-      { type: 'Après-shampoings et masques', nom: 'Baume disciplinant Réparation', marque: 'Yves Rocher', usage: 'Pour cheveux abîmés et cassants. Suivre le mode d\'emploi du tube.' },
-      { type: 'Sprays et sérums sans rinçage', nom: 'Equave spécial boucles', marque: 'Revlon Professional', usage: 'Démêle et définit les boucles. Agiter avant.' },
-      { type: 'Sprays et sérums sans rinçage', nom: 'Elements Renewing Leave-in Spray', marque: 'Wella', usage: 'Démêlant à l\'aloe vera. En alternance avec Revlon.' },
-      { type: 'Sprays et sérums sans rinçage', nom: 'Raviveur de boucles, étape 4', marque: 'Garnier Fructis', usage: 'Entre deux lavages.' },
-      { type: 'Sprays et sérums sans rinçage', nom: 'Acidic Bonding Concentrate 24/7', marque: 'Redken', usage: 'Répare les longueurs. Jour ou nuit, cheveux humides ou secs.' },
-      { type: 'Sprays et sérums sans rinçage', nom: 'Spray Brillance 5-en-1', marque: 'Franck Provost', usage: 'Avant le sèche-cheveux : protège de la chaleur, anti-frisottis.' },
-      { type: 'Huiles', nom: 'Hair Oil Serum Airy Smooth', marque: 'Fino', usage: 'Une demi-pression sur les pointes.' },
-      { type: 'Huiles', nom: 'Elixir Ultime, l\'huile originale', marque: 'Kérastase', usage: 'Sur les pointes, pour la brillance.' },
-      { type: 'Huiles', nom: 'Huile d\'amande douce', marque: 'So\'Bio étic', usage: 'En bain d\'huile avant le lavage.' },
-      { type: 'Cuir chevelu', nom: 'Sérum Hydra Purifying (violet)', marque: 'Cien Vital Hair', usage: 'Acide salicylique. Pour racines grasses. À éviter si le cuir chevelu est irrité.' },
-      { type: 'Cuir chevelu', nom: 'Sérum fortifiant (rouge)', marque: 'Cien Vital Hair', usage: 'Arginine, caféine et biotine. Pour cheveux fragilisés, aux racines.' },
-    ] },
-  visage: { nom: 'Visage', e: '🧖‍♀️', c: 'linear-gradient(135deg,#FF9A8B,#FFC46B)', produits: [], routine: [] },
+    "plus": "Hydrate et dessine les boucles, coiffage plus rapide, composition appréciée.",
+    "fins": "Bouclés : hydratation et définition."
+   },
+   {
+    "nom": "Pink Paradise, après-shampoing · Les Secrets de Loly",
+    "note": 15.9,
+    "pourquoi": "Pour remplacer KeraCare : démêle, sans être un masque. Une noisette suffit.",
+    "q": "Les Secrets de Loly Pink Paradise après-shampoing",
+    "clients": [
+     {
+      "note": 5.0,
+      "nb": 3,
+      "site": "Pharmacie des Drakkars"
+     }
+    ],
+    "plus": "Démêle vite et sans douleur, cheveux très doux."
+   },
+   {
+    "nom": "Shampoing solide cheveux bouclés bio · Avril",
+    "note": 19.2,
+    "pourquoi": "Quand les shampoings Klorane seront finis.",
+    "q": "Avril shampoing solide cheveux bouclés bio",
+    "clients": [
+     {
+      "note": 5.0,
+      "nb": 1,
+      "site": "Atida"
+     }
+    ],
+    "plus": "Cheveux brillants."
+   }
+  ],
+  "produits": [
+   {
+    "k": "figuier",
+    "type": "Shampoings",
+    "nom": "Désaltérant au Figuier de Barbarie",
+    "marque": "Klorane",
+    "note": 13.8,
+    "avis": "oui",
+    "pourquoi": "Lave en douceur, hydrate sans alourdir : le shampoing principal.",
+    "usage": "1 noisette sur les racines, 1 à 2 fois par semaine.",
+    "rem": "Une autre version contient du « Sodium Laureth Sulfate », qui lave plus fort : à vérifier au dos du flacon.",
+    "inci": "Water (Aqua), Lauryl Glucoside, Sodium Cocoyl Alaninate, Coco-Betaine, Opuntia Ficus-Indica Stem Extract, Citric Acid, Disodium Phosphate, Ext. Violet 2 (CI 60730), Fragrance (Parfum), Glycerin, Hydroxypropyl Guar Hydroxypropyltrimonium Chloride, Red 33 (CI 17200), Red 40 (CI 16035), Sodium Benzoate",
+    "clients": [
+     {
+      "note": 5.0,
+      "nb": 2,
+      "site": "Pharmacie des Drakkars"
+     }
+    ],
+    "plus": "Parfum frais, cheveux très doux et brillants, n'alourdit pas.",
+    "moins": "Prix jugé élevé par certains ; racines plus vite grasses ou cheveux moins doux pour quelques-uns.",
+    "fins": "Ondulés et bouclés (dont sujets aux nœuds) : hydratation sans lourdeur (avis Beauty Crew, Australie)."
+   },
+   {
+    "k": "mangue",
+    "type": "Shampoings",
+    "nom": "Shampoing à la Mangue",
+    "marque": "Klorane",
+    "note": 7.3,
+    "avis": "oui",
+    "pourquoi": "Lave en douceur et nourrit. À alterner avec le Figuier quand les longueurs sont sèches.",
+    "usage": "1 noisette sur les racines.",
+    "avisRem": "Ancien nom du produit : Mango Butter.",
+    "inci": "Water (Aqua), Sodium Cocoyl Isethionate, Decyl Glucoside, Disodium Cocoamphodiacetate, Disodium Laureth Sulfosuccinate, Glycerin, Acrylates Copolymer, Mangifera Indica (Mango) Seed Butter (Mangifera Indica Seed Butter), Tocopherol, Caprylyl Glycol, Ceteareth-60 Myristyl Glycol, Citric Acid, Coco-Glucoside, Fragrance (Parfum), Glyceryl Oleate, Glycol Stearate, Helianthus Annuus (Sunflower) Seed Oil (Helianthus Annuus Seed Oil), Hydrogenated Vegetable Glycerides Citrate, Polyquaternium-22, Sodium Benzoate, Sodium Hydroxide, Trisodium Ethylenediamine Disuccinate, Yellow 5 (CI 19140), Yellow 6 (CI 15985)",
+    "clients": [
+     {
+      "note": 4.7,
+      "nb": 78,
+      "site": "Lookfantastic (200 ml, version Mango Butter)"
+     },
+     {
+      "note": 5.0,
+      "nb": 5,
+      "site": "Pharma GDD"
+     }
+    ],
+    "plus": "Odeur de mangue, cheveux secs plus doux, brillants et nourris, sans lourdeur.",
+    "moins": "Pas assez hydratant ou sans effet pour certains ; parfum fort.",
+    "fins": "Bouclés/ondulés : un avis le trouve moins hydratant qu'espéré, soin sans rinçage encore nécessaire."
+   },
+   {
+    "k": "g1",
+    "type": "Shampoings",
+    "nom": "Fructis Méthode Boucles, étape 1",
+    "marque": "Garnier",
+    "note": 7.6,
+    "avis": "moy",
+    "pourquoi": "Sans sulfate, mais son nettoyant reste fort pour des cheveux poreux. À finir une fois sur trois.",
+    "usage": "1 noisette sur les racines, toujours suivi du masque.",
+    "avisRem": "Site britannique de la marque : certains clients ont pu recevoir le produit gratuitement.",
+    "inci": "Aqua / Water, Sodium C14-16 Olefin Sulfonate, Cocamidopropyl Betaine, Glycerin, Cocamide MIPA, Sodium Chloride, Sodium Benzoate, Sodium Hydroxide, Sodium Lauryl Sulfoacetate, Trethyl Citrate, Parfum / Fragrance, Coco-Betaine, Disodium EDTA, Salicylic Acid, Polyquaternium-10, Polyquaternium-7, Sodium Acetate, Arginine, Propylene Glycol, Citric Acid, Limonene, Linalool, Citronellol, Carvone, Benzyl Alcohol",
+    "clients": [
+     {
+      "note": 4.7,
+      "nb": 295,
+      "site": "Garnier UK"
+     }
+    ],
+    "plus": "Nettoie sans dessécher ; boucles disciplinées, moins de frisottis ; prix abordable.",
+    "moins": "Ondulations aplaties et cheveux ternes pour certains ; présence d'un nettoyant jugé proche d'un sulfate.",
+    "fins": "Bouclés : bons retours. Ondulés 2b-2c faciles à alourdir : nettoie bien. Un avis sur cheveux ondulés : boucles aplaties."
+   },
+   {
+    "k": "plantes",
+    "type": "Shampoings",
+    "nom": "Ultra Doux Détox 5 plantes",
+    "marque": "Garnier",
+    "note": 12.8,
+    "avis": "moy",
+    "pourquoi": "Lave fort (sulfates). Utile seulement pour enlever les dépôts.",
+    "usage": "1 fois par mois, suivi du masque.",
+    "pao": 12,
+    "paoSrc": "relevée sur l'emballage par Open Beauty Facts",
+    "avisRem": "Note relevée dans un moteur de recherche.",
+    "inci": "Aqua/Water, Sodium Laureth Sulfate, Citric Acid, Cocamidopropyl Betaine, Glycerin, Ammonium Hydroxide, Sodium Chloride, Alcohol, Eucalyptus Globulus Leaf Extract, Sodium Benzoate, Sodium Acetate, Sodium Hydroxide, Polyquaternium-10, Salicylic Acid, Maltodextrin, Limonene, Camellia Sinensis Leaf Extract, Lamium Album Flower/Leaf/Stem Extract, Linalool, Isopropyl Alcohol, Aloe Barbadensis Leaf Juice Powder, Lippia Citriodora Leaf Extract, Citrus Limon Fruit Extract / Lemon Fruit Extract, Citral, Potassium Sorbate, Hexylene Glycol, Hexyl Cinnamal, Parfum/Fragrance (Fil C192315/2)",
+    "clients": [
+     {
+      "note": 4.9,
+      "nb": 7,
+      "site": "Influenster"
+     }
+    ]
+   },
+   {
+    "k": "fanola",
+    "type": "Shampoings",
+    "nom": "No Yellow",
+    "marque": "Fanola",
+    "note": 0.8,
+    "avis": "moy",
+    "pourquoi": "Seulement en cas de reflets jaunes. Les cheveux poreux prennent vite le violet.",
+    "usage": "Gants, 1 minute au plus, bien rincer, puis masque. Toutes les 2 semaines au maximum.",
+    "inci": "Aqua (Water), Sodium Laureth Sulfate, Sodium Cocoamphoacetate, Decyl Glucoside, Cocamidopropyl Betaine, Citric Acid, Acid Violet 43, Parfum Extract, Benzyl Alcohol, Triethylene Glycol, Propylene Glycol, Sodium Chloride, Methylchloroisothiazolinone, Methylisothiazolinone, Magnesium Nitrate, Magnesium Chloride, Chlorphenesin, Potassium Metabisulfite",
+    "clients": [
+     {
+      "note": 4.5,
+      "nb": 91,
+      "site": "Parfumdreams"
+     }
+    ],
+    "plus": "Neutralise bien les reflets jaunes, bon rapport qualité-prix.",
+    "moins": "Peut dessécher ; effet qui s'estompe vite pour certains."
+   },
+   {
+    "k": "herbal",
+    "type": "Shampoings",
+    "nom": "Réparation huile d'argan",
+    "marque": "Herbal Essences",
+    "note": 8.7,
+    "avis": "non",
+    "pourquoi": "Lave fort (sulfates) : dessèche les cheveux poreux.",
+    "usage": "À donner ou à finir pour laver les brosses.",
+    "avisRem": "Version australienne, avis anciens.",
+    "inci": "Aqua, Sodium Laureth Sulfate, Sodium Citrate, Cocamidopropyl Betaine, Sodium Xylenesulfonate, Sodium Chloride, Parfum, Sodium Benzoate, Glycerin, Citric Acid, Stearyl Alcohol, Sodium Salicylate, Guar Hydroxypropyltrimonium Chloride, Cetyl Alcohol, Trihydroxystearin, Sodium Hydroxide, Polyquaternium-6, Benzyl Benzoate, Tetrasodium EDTA, Hexyl Cinnamal, Histidine, Limonene, Alpha-Isomethyl Ionone, Coumarin, Argania Spinosa Kernel Oil, Ci 19140, Ci 17200",
+    "clients": [
+     {
+      "note": 3.4,
+      "nb": 8,
+      "site": "ProductReview.com.au"
+     }
+    ],
+    "plus": "Cheveux plus lisses, brillants ; parfum apprécié par certains.",
+    "moins": "Parfum trop fort, pointes pas adoucies, cheveux vite gras."
+   },
+   {
+    "k": "riz",
+    "type": "Shampoings",
+    "nom": "Ultra Doux Eau de riz & amidon",
+    "marque": "Garnier",
+    "note": 13.9,
+    "avis": "non",
+    "pourquoi": "Lissant et sulfate fort : détend les boucles et dessèche.",
+    "usage": "À éviter sur des boucles.",
+    "avisRem": "Site britannique de la marque : certains clients ont pu recevoir le produit gratuitement.",
+    "inci": "Aqua / Water, Ammonium Lauryl Sulfate, Sodium Chloride, Cocamidopropyl Betaine, Sorbitol, Saccharomyces/Rice Ferment Filtrate, Triethyl Citrate, Sodium Hydroxide, Guar Hydroxypropyltrimonium Chloride, Citric Acid, Pentylene Glycol, Sodium Benzoate, Benzoic Acid, Linalool, Parfum / Fragrance",
+    "clients": [
+     {
+      "note": 4.6,
+      "nb": 258,
+      "site": "Garnier UK"
+     },
+     {
+      "note": 4.0,
+      "nb": 2,
+      "site": "Auchan"
+     }
+    ],
+    "plus": "Parfum, mousse, rinçage facile, cheveux doux et brillants.",
+    "moins": "Dessèche ou laisse un résidu pour quelques-uns ; rares démangeaisons."
+   },
+   {
+    "k": "pantsh",
+    "type": "Shampoings",
+    "nom": "Smooth & Sleek",
+    "marque": "Pantene",
+    "note": 0,
+    "avis": "non",
+    "pourquoi": "Lissant et sulfate fort : le contraire de ce qu'il faut à des boucles poreuses.",
+    "usage": "À éviter sur des boucles.",
+    "avisRem": "Version nord-américaine.",
+    "inci": "Aqua, Sodium Laureth Sulfate, Sodium Citrate, Cocamidopropyl Betaine, Sodium Xylenesulfonate, Sodium Chloride, Stearyl Alcohol, Cocamide MEA, Glycol Distearate, Parfum, Sodium Benzoate, Glycerin, Citric Acid, Cetyl Alcohol, Sodium Salicylate, Guar Hydroxypropyltrimonium Chloride, Hexamethylindanopyran, Trihydroxystearin, Sodium Hydroxide, Panthenol, Polyquaternium-6, Dimethyl Phenethyl Acetate, Tetrasodium EDTA, Hexyl Cinnamal, Histidine, Tetramethyl Acetyloctahydronaphthalenes, Argania Spinosa Kernel Oil",
+    "clients": [
+     {
+      "note": 4.0,
+      "nb": 49,
+      "site": "ChickAdvisor"
+     }
+    ],
+    "plus": "Cheveux lisses et doux, moins de frisottis, parfum qui dure.",
+    "moins": "Peu de mousse, cheveux gras le lendemain pour certains."
+   },
+   {
+    "k": "g2",
+    "type": "Après-shampoings et masques",
+    "nom": "Masque Méthode Boucles, étape 2",
+    "marque": "Garnier Fructis",
+    "note": 13.2,
+    "avis": "oui",
+    "pourquoi": "Hydrate les boucles, sans silicone. Sert aussi d'après-shampoing en petite dose.",
+    "usage": "1 noix sur les longueurs, puis rincer.",
+    "avisRem": "Site britannique de la marque : certains clients ont pu recevoir le produit gratuitement.",
+    "inci": "Aqua/Water, Cetearyl Alcohol, Stearamidopropyl Dimethylamine, Isopropyl Myristate, Cetyl Esters, Helianthus Annuus Seed Oil/Sunflower Seed Oil, Butyrospermum Parkii Butter/Shea Butter, Glycine Soja Oil/Soybean Oil, Glycerin, Arginine, Caprylyl Glycol, Citric Acid, Tartaric Acid, Trideceth-6, Lactic Acid, Sodium Benzoate, Salicylic Acid, Benzyl Alcohol, Methyl-2-Octynoate, Coumarin, Linalool, Citronellol, Parfum/Fragrance",
+    "clients": [
+     {
+      "note": 4.5,
+      "nb": 451,
+      "site": "Garnier UK"
+     }
+    ],
+    "plus": "Cheveux doux, hydratation qui dure, boucles rebondies sans lourdeur, parfum.",
+    "moins": "Texture un peu liquide pour un masque ; composition critiquée par certains.",
+    "fins": "Bouclés (dont 3b) et ondulés : douceur et définition."
+   },
+   {
+    "k": "pantm",
+    "type": "Après-shampoings et masques",
+    "nom": "Keratin Protect Mask",
+    "marque": "Pantene",
+    "note": 4.3,
+    "avis": "moy",
+    "pourquoi": "Répare et lisse les longueurs abîmées, mais contient un silicone qui s'accumule.",
+    "usage": "1 semaine sur 3, sur les longueurs, bien rincer.",
+    "avisRem": "Produit au nom voisin.",
+    "inci": "Aqua, Stearyl Alcohol, Bis-Aminopropyl Dimethicone, Behentrimonium Methosulfate, Cetyl Alcohol, Oleic Acid, Isopropyl Alcohol, Parfum, Benzyl Alcohol, Sodium Benzoate, Disodium EDTA, Citric Acid, Panthenol, Polysorbate 20, Hexamethylindanopyran, Dimethyl Phenethyl Acetate, Histidine, Hexyl Cinnamal, Tetramethyl Acetyloctahydronaphthalenes",
+    "clients": [
+     {
+      "note": 4.8,
+      "nb": 2,
+      "site": "ChickAdvisor"
+     }
+    ],
+    "plus": "Cheveux décolorés ou colorés plus doux, faciles à démêler ; économique à l'usage."
+   },
+   {
+    "k": "keracare",
+    "type": "Après-shampoings et masques",
+    "nom": "Humecto Creme Conditioner",
+    "marque": "KeraCare",
+    "note": 0,
+    "avis": "moy",
+    "pourquoi": "Démêle très bien, mais riche : alourdit les cheveux fins.",
+    "usage": "Seulement en cas de gros nœuds, 1 noisette, bien rincer.",
+    "inci": "Aqua/Water/Eau, Glycerin, Polyquaternium-37, Dimethicone PEG-7 Isostearate, Propylene Glycol Dicaprylate/Dicaprate, PPG-1 Trideceth-6, Cetearyl Alcohol, PEG-40 Castor Oil, Stearalkonium Chloride, Quaternium-80, Dimethicone, Panthenol, Propylene Glycol, Lamium Album Flower Extract, Pinus Sylvestris Cone Extract, Arctium Lappa Root Extract, Anthemis Nobilis Flower Extract, Rosmarinus Officinalis (Rosemary) Leaf Extract, Hedera Helix (Ivy) Extract, Arnica Montana Flower Extract, Nasturtium Officinale Extract, Allium Sativum (Garlic) Bulb Extract, Calendula Officinalis Flower Extract, Tilia Cordata Flower Extract, Centaurea Cyanus Flower Extract, Chamomilla Recutita (Matricaria) Flower Extract, Hypericum Perforatum Extract, Fragrance/Parfum, Amyl Cinnamal, Benzyl Salicylate, Benzyl Benzoate, Citronellol, Hexyl Cinnamal, Glutaral",
+    "clients": [
+     {
+      "note": 4.5,
+      "nb": 38,
+      "site": "Lookfantastic (16 oz)"
+     }
+    ],
+    "plus": "Démêle très bien, beaucoup de glisse, cheveux doux et hydratés.",
+    "moins": "Peut alourdir ou coller ; sans effet pour quelques-uns.",
+    "fins": "Bouclés et épais : démêlage immédiat. Un avis 3b : cheveux restés mousseux et secs."
+   },
+   {
+    "k": "equave",
+    "type": "Sans rinçage",
+    "nom": "Equave spécial boucles",
+    "marque": "Revlon Professional",
+    "note": 10.7,
+    "avis": "oui",
+    "pourquoi": "Léger, sans silicone, démêle et tient la boucle.",
+    "usage": "Agiter, 3 ou 4 pulvérisations sur cheveux humides.",
+    "avisRem": "Note relevée dans un moteur de recherche.",
+    "inci": "Aqua, Undecane, Tridecane, Pvp, Prunus Armeniaca (Apricot) Kernel Oil, Cetrimonium Chloride, Gluconolactone, Lactic Acid, Panthenol, Polyglyceryl-4 Caprate, Polyglyceryl-6 Caprylate, Polyquaternium-16, Polyquaternium-6, Parfum (Fragrance), Linalyl Acetate, Tetramethyl Acetyloctahydronaphthalenes, Sodium Benzoate, Calcium Gluconate, Tocopherol",
+    "clients": [
+     {
+      "note": 4.0,
+      "nb": 1,
+      "site": "Notino"
+     }
+    ]
+   },
+   {
+    "k": "redken",
+    "type": "Sans rinçage",
+    "nom": "Acidic Bonding Concentrate 24/7",
+    "marque": "Redken",
+    "note": 5.3,
+    "avis": "oui",
+    "pourquoi": "Fait pour les cheveux abîmés et poreux. Léger pour la plupart des clients.",
+    "usage": "1 petite noisette sur les longueurs, jour ou nuit.",
+    "rem": "Composition relevée sur un site non officiel : à comparer avec le flacon.",
+    "inci": "Aqua/Water/Eau, Isopropyl Myristate, Dimethicone, Triethanolamine, Amodimethicone, Phenoxyethanol, Squalane, Parfum/Fragrance, Carbomer, Polyquaternium-4, Potato Starch Modified, Hydroxypropyl Guar, Citric Acid, Behentrimonium Chloride, Sodium Polyglutamate, Coco-Betaine, Trideceth-6, Isopropyl Alcohol, Sodium Chloride, Cetrimonium Chloride, Limonene, Linalool, Geraniol, Citronellol, Coumarin, Alpha-Isomethyl Ionone",
+    "clients": [
+     {
+      "note": 4.7,
+      "nb": 686,
+      "site": "Lookfantastic"
+     }
+    ],
+    "plus": "Douceur, moins de frisottis, léger, aide les cheveux colorés ou décolorés.",
+    "moins": "Un avis : cheveux paille et casse sur cheveux très décolorés.",
+    "fins": "Bouclés : discipline au brushing, très doux. Cheveux fins : un avis négatif (très décolorés) ; dans l'ensemble, n'alourdit pas."
+   },
+   {
+    "k": "g4",
+    "type": "Sans rinçage",
+    "nom": "Raviveur de boucles, étape 4",
+    "marque": "Garnier Fructis",
+    "note": 15.3,
+    "avis": "oui",
+    "pourquoi": "Redonne de l'eau et de la forme entre deux lavages. Trop de produit colle.",
+    "usage": "3 pulvérisations, froisser.",
+    "rem": "Composition du spray hydratant vendu en France sous le numéro 3 : à comparer avec le flacon.",
+    "avisRem": "Site britannique de la marque : certains clients ont pu recevoir le produit gratuitement.",
+    "inci": "Aqua / Water, Glycerin, Glucose, Sorbitol, PEG-60 Hydrogenated Castor Oil, Carrageenan, Butyrospermum Parkii Butter / Shea Butter, Sodium Hyaluronate, Sodium Hydroxide, Sucrose, Caprylyl Glycol, Pectin, Linalool, Geraniol, Dimethyl Phenethyl Acetate, Rose Ketones, Alpha-Isomethyl Ionone, Trimethylcyclopentenyl Methylisopentenol, Coumarin, Limonene, Citronellol, Carvone, Benzaldehyde, Benzyl Alcohol, Parfum / Fragrance",
+    "clients": [
+     {
+      "note": 4.6,
+      "nb": 172,
+      "site": "Garnier UK"
+     }
+    ],
+    "plus": "Léger, hydratant, facile à utiliser, sent bon, redéfinit les boucles.",
+    "moins": "Collant ou résidus pour certains ; cheveux alourdis, boucles aplaties, nœuds.",
+    "fins": "Bouclés : efficace sur cheveux humides séchés à l'air. Ondulés : avis partagés (collant ou cheveux plats pour certains)."
+   },
+   {
+    "k": "wella",
+    "type": "Sans rinçage",
+    "nom": "Elements Renewing Leave-in Spray",
+    "marque": "Wella",
+    "note": 15.4,
+    "avis": "moy",
+    "pourquoi": "Bien noté, mais l'alcool est son 2e ingrédient : dessèche les cheveux poreux. Fait double emploi avec Equave.",
+    "usage": "À la place d'Equave, jamais en plus.",
+    "paoSrc": "indiquée par un revendeur",
+    "inci": "Aqua/Water/Eau, Alcohol Denat, Cetyl Alcohol, Hydrogenated Ethylhexyl Olivate, Cetrimonium Chloride, Parfum/Fragrance, Tocopheryl Acetate, Hydrogenated Olive Oil Unsaponifiables, Citric Acid, Aloe Barbadensis Leaf Juice, Potassium Sorbate, Sodium Benzoate, Sodium Sulfite",
+    "pao": 12,
+    "clients": [
+     {
+      "note": 4.7,
+      "nb": 89,
+      "site": "Lookfantastic"
+     }
+    ],
+    "plus": "Aide à démêler, léger, cheveux doux.",
+    "moins": "Démêlage insuffisant pour certains ; parfum moins aimé."
+   },
+   {
+    "k": "yvesb",
+    "type": "Sans rinçage",
+    "nom": "Baume disciplinant Réparation",
+    "marque": "Yves Rocher",
+    "note": 13.7,
+    "avis": "moy",
+    "pourquoi": "Pour les jours de frisottis, à la place d'Equave.",
+    "usage": "1 petite noisette sur cheveux essorés, sans rincer."
+   },
+   {
+    "k": "provost",
+    "type": "Sans rinçage",
+    "nom": "Spray Brillance 5-en-1",
+    "marque": "Franck Provost",
+    "note": 3.5,
+    "avis": "moy",
+    "pourquoi": "Seulement avant un séchage chaud : protège de la chaleur. Très parfumé.",
+    "usage": "3 pulvérisations avant le sèche-cheveux.",
+    "inci": "Aqua / Water, Stearyl Alcohol, Linalool, Edta, Sorbitan Oleate, Glycine Soja Oil / Soybean Oil, Candelilla Cera / Candelilla Wax, Behentrimonium Chloride, Eugenol, Sodium Benzoate, Amyl Salicylate, Limonene, Propylene Glycol Dicaprylate/Dicaprate, Propylene Glycol, Isopropyl Alcohol, Caprylyl Glycol, Citric Acid, Tetramethyl Acetyloctahydronaphthalenes, Citronellol, Citrus Aurantium Peel Oil, Quaternium-87, Acetyl Cedrene, Carvone, Polyquaternium-37, Polysorbate 20, Acrylates/Stearyl Methacrylate Copolymer, Polyquaternium-11, Hexyl Cinnamal, Benzyl Salicylate, Benzyl Alcohol, Benzaldehyde, Ppg-1 Trideceth-6, Parfum / Fragrance",
+    "clients": [
+     {
+      "note": 4.0,
+      "nb": 1,
+      "site": "Atida"
+     }
+    ],
+    "plus": "Bien pour les petits frisottis.",
+    "moins": "Brillance jugée insuffisante."
+   },
+   {
+    "k": "sobio",
+    "type": "Huiles",
+    "nom": "Huile d'amande douce",
+    "marque": "So'Bio étic",
+    "note": 20,
+    "avis": "oui",
+    "pourquoi": "Pure et simple. S'utilise avant le lavage pour ne pas alourdir.",
+    "usage": "3 ou 4 gouttes sur les pointes sèches, 20 minutes avant le shampoing.",
+    "inci": "Prunus Amygdalus Dulcis (Sweet Almond) Oil, Tocopherol, Helianthus Annuus (Sunflower) Seed Oil",
+    "clients": [
+     {
+      "note": 5.0,
+      "nb": 1,
+      "site": "Auchan"
+     }
+    ],
+    "plus": "Produit bio jugé de qualité."
+   },
+   {
+    "k": "keras",
+    "type": "Huiles",
+    "nom": "Elixir Ultime, l'huile originale",
+    "marque": "Kérastase",
+    "note": 9.8,
+    "avis": "moy",
+    "pourquoi": "Très aimée, mais peut alourdir et regraisser les cheveux fins.",
+    "usage": "1 seule goutte sur les pointes sèches.",
+    "avisRem": "Petit format de 30 ml.",
+    "inci": "Isododecane, Dimethicone, Dimethiconol, Camellia Oleifera Seed Oil, Zea Mays Germ Oil / Corn Germ Oil, Argania Spinosa Kernel Oil, Sclerocarya Birrea Seed Oil, Pentaclethra Macroloba Seed Oil, Caprylic/Capric Triglyceride, Camelina Sativa Seed Oil, Linalool, Alpha-Isomethyl Ionone, Limonene, Coumarin, Benzyl Alcohol, Camellia Japonica Flower Extract, Phyllanthus Emblica Fruit Extract, Tocopherol, Parfum / Fragrance",
+    "clients": [
+     {
+      "note": 4.8,
+      "nb": 745,
+      "site": "Lookfantastic Irlande (30 ml)"
+     }
+    ],
+    "plus": "Pas collante, lisse, démêle, sent bon.",
+    "moins": "Peut être lourde et faire regraisser ; pas plus de brillance pour certains ; prix et petit flacon."
+   },
+   {
+    "k": "fino",
+    "type": "Huiles",
+    "nom": "Hair Oil Serum Airy Smooth",
+    "marque": "Fino",
+    "note": 3.2,
+    "avis": "non",
+    "pourquoi": "Bien notée par les clients, mais surtout des silicones : alourdit les cheveux très fins. Fait double emploi avec Kérastase.",
+    "usage": "À garder pour un brushing lisse : 1 demi-pression.",
+    "avisRem": "Notes sans commentaires écrits.",
+    "inci": "Isododecane, Hydrogenated Polyisobutene, Dimethicone, Dimethiconol, Isopropyl Myristate, Fragrance, C13-16 Isoparaffin, Polysilicone-13, C10-13 Isoparaffin, Squalane, Tocopherol, Phytosteryl/Octyldodecyl Lauroyl Glutamate, Water, Butylene Glycol, Sericin, Potassium Sorbate, Citric Acid, Hydrolyzed Conchiolin Protein, Amodimethicone, PPG-2-Deceth-12, Glycerin, Phenoxyethanol, Lactic Acid",
+    "clients": [
+     {
+      "note": 4.9,
+      "nb": 105,
+      "site": "Life Pharmacy"
+     }
+    ]
+   },
+   {
+    "k": "cienrouge",
+    "type": "Cuir chevelu",
+    "nom": "Sérum fortifiant (rouge)",
+    "marque": "Cien Vital Hair",
+    "note": 15.8,
+    "avis": "moy",
+    "pourquoi": "Facultatif : arginine, caféine et biotine pour les racines. Aucun effet sur les longueurs.",
+    "usage": "Sur le cuir chevelu, selon le flacon."
+   },
+   {
+    "k": "cienviolet",
+    "type": "Cuir chevelu",
+    "nom": "Sérum Hydra Purifying (violet)",
+    "marque": "Cien Vital Hair",
+    "avis": "non",
+    "pourquoi": "Fait pour les racines grasses.",
+    "usage": "Inutile sans racines grasses.",
+    "noteSrc": "Aucune note publiée pour ce sérum. Une photo du dos du flacon permettra d'ajouter sa composition."
+   }
+  ]
+ },
+ "visage": {
+  "nom": "Visage",
+  "e": "🧖‍♀️",
+  "c": "linear-gradient(135deg,#FF9A8B,#FFC46B)",
+  "schemas": [
+   {
+    "e": "🌞",
+    "titre": "Le matin",
+    "quand": "Tous les jours",
+    "etapes": [
+     {
+      "e": "💧",
+      "g": "Rincer",
+      "d": "Pas de nettoyant le matin",
+      "n": "Eau tiède"
+     },
+     {
+      "e": "👁️",
+      "g": "Contour des yeux",
+      "d": "1 goutte pour les deux yeux, tapoter",
+      "p": "caf"
+     },
+     {
+      "e": "🍊",
+      "g": "Éclat",
+      "d": "1 ou 2 pressions",
+      "p": "glow"
+     },
+     {
+      "e": "🍯",
+      "g": "Hydrater",
+      "d": "1 noisette",
+      "p": "mkl"
+     },
+     {
+      "e": "☀️",
+      "g": "Protéger",
+      "d": "2 doigts de produit, visage et cou",
+      "p": "cerave"
+     }
+    ]
+   },
+   {
+    "e": "🌙",
+    "titre": "Le soir, repos",
+    "quand": "Lundi, mercredi, jeudi et samedi",
+    "etapes": [
+     {
+      "e": "🍚",
+      "g": "Démaquiller",
+      "d": "Sur peau sèche, 30 secondes, ajouter de l'eau, rincer",
+      "p": "haru"
+     },
+     {
+      "e": "🫧",
+      "g": "Nettoyer",
+      "d": "À acheter : voir Produits conseillés",
+      "n": "Nettoyant doux"
+     },
+     {
+      "e": "🌿",
+      "g": "Apaiser",
+      "d": "Quelques gouttes",
+      "p": "centella"
+     },
+     {
+      "e": "🍯",
+      "g": "Hydrater",
+      "d": "1 noisette",
+      "p": "mkl"
+     }
+    ]
+   },
+   {
+    "e": "💜",
+    "titre": "Le soir, rétinol",
+    "quand": "Mardi et vendredi",
+    "etapes": [
+     {
+      "e": "🍚",
+      "g": "Démaquiller",
+      "d": "Puis rincer et bien sécher la peau",
+      "p": "haru"
+     },
+     {
+      "e": "🌙",
+      "g": "Rétinol",
+      "d": "1 petit pois, loin des yeux et des lèvres",
+      "p": "olay"
+     },
+     {
+      "e": "🍯",
+      "g": "Hydrater si la peau tire",
+      "d": "10 minutes après",
+      "p": "mkl"
+     }
+    ]
+   },
+   {
+    "e": "🏺",
+    "titre": "Le soir, soin",
+    "quand": "Dimanche : un seul des deux, une semaine sur deux",
+    "etapes": [
+     {
+      "e": "🍚",
+      "g": "Démaquiller",
+      "d": "Puis rincer",
+      "p": "haru"
+     },
+     {
+      "e": "🏺",
+      "g": "Semaine 1 : masque",
+      "d": "Temps de pose écrit sur le pot, rincer",
+      "p": "masque"
+     },
+     {
+      "e": "🍵",
+      "g": "Semaine 2 : lotion aux acides",
+      "d": "Sur un coton, sans frotter",
+      "p": "tonic"
+     },
+     {
+      "e": "🌿",
+      "g": "Apaiser",
+      "d": "Quelques gouttes",
+      "p": "centella"
+     },
+     {
+      "e": "🍯",
+      "g": "Hydrater",
+      "d": "1 noisette",
+      "p": "mkl"
+     }
+    ]
+   }
+  ],
+  "semaine": [
+   [
+    "Lun",
+    "🌿",
+    "Repos",
+    "#E3F6EC"
+   ],
+   [
+    "Mar",
+    "💜",
+    "Rétinol",
+    "#EFE4FF"
+   ],
+   [
+    "Mer",
+    "🌿",
+    "Repos",
+    "#E3F6EC"
+   ],
+   [
+    "Jeu",
+    "🌿",
+    "Repos",
+    "#E3F6EC"
+   ],
+   [
+    "Ven",
+    "💜",
+    "Rétinol",
+    "#EFE4FF"
+   ],
+   [
+    "Sam",
+    "🌿",
+    "Repos",
+    "#E3F6EC"
+   ],
+   [
+    "Dim",
+    "🏺",
+    "Soin",
+    "#FFF2D6"
+   ]
+  ],
+  "regles": [
+   "Rétinol : jamais pendant une grossesse, un allaitement ou un projet de grossesse.",
+   "Rétinol et acides : jamais le même soir.",
+   "SPF 50 tous les matins, même en hiver, avec le rétinol et les acides.",
+   "Peau qui brûle ou pèle : arrêter rétinol et acides, garder seulement les soirs de repos.",
+   "Produit nouveau : essai 48 heures au creux du bras."
+  ],
+  "conseils": [
+   {
+    "nom": "Toleriane Dermo-nettoyant · La Roche-Posay",
+    "note": 16,
+    "pourquoi": "Il manque un nettoyant doux après l'huile. Sans savon, adapté aux soirs de rétinol.",
+    "q": "La Roche-Posay Toleriane dermo-nettoyant",
+    "clients": [
+     {
+      "note": 4.7,
+      "nb": 714,
+      "site": "Lookfantastic (UK, 400 ml)"
+     },
+     {
+      "note": 4.6,
+      "nb": 354,
+      "site": "Lookfantastic (UK, 200 ml)"
+     }
+    ],
+    "plus": "Très doux, convient aux peaux sensibles et sèches, ne tiraille pas.",
+    "moins": "Démaquillage parfois incomplet."
+   },
+   {
+    "nom": "Crème lavante hydratante · CeraVe",
+    "note": 11.6,
+    "pourquoi": "L'autre choix possible, avec des céramides. Un seul des deux suffit.",
+    "q": "CeraVe crème lavante hydratante",
+    "clients": [
+     {
+      "note": 4.6,
+      "nb": 930,
+      "site": "Lookfantastic (UK, 236 ml)"
+     },
+     {
+      "note": 4.8,
+      "nb": 575,
+      "site": "Lookfantastic (UK, 473 ml)"
+     }
+    ],
+    "plus": "Douce, hydratante, ne tiraille pas, bon rapport qualité-prix.",
+    "moins": "Ne mousse pas ; maquillage tenace mal retiré ; jugée desséchante par quelques-uns."
+   }
+  ],
+  "produits": [
+   {
+    "k": "haru",
+    "type": "Nettoyer",
+    "nom": "Black Rice Moisture Cleansing Oil",
+    "marque": "Haruharu Wonder",
+    "note": 17.7,
+    "avis": "oui",
+    "pourquoi": "Démaquille et enlève la crème solaire en douceur, sans parfum.",
+    "usage": "Le soir sur peau sèche, masser 30 secondes, ajouter de l'eau, rincer.",
+    "paoSrc": "indiquée par un revendeur",
+    "avisRem": "Note relevée dans un moteur de recherche.",
+    "inci": "Oryza Sativa (Rice) Bran Oil, Caprylic/Capric Triglyceride, Helianthus Annuus (Sunflower) Seed Oil, Olea Europaea (Olive) Fruit Oil, Sorbeth-30 Tetraoleate, Simmondsia Chinensis (Jojoba) Seed Oil, Macadamia Integrifolia Seed Oil, Tocopherol, Ethylhexylglycerin",
+    "pao": 12,
+    "clients": [
+     {
+      "note": 4.6,
+      "nb": 27,
+      "site": "Soko Glam (USA)"
+     },
+     {
+      "note": 4.5,
+      "nb": 11,
+      "site": "TikTok Shop (vendeur iHerb)"
+     },
+     {
+      "note": 3.3,
+      "nb": 4,
+      "site": "Walmart (USA)"
+     }
+    ],
+    "plus": "Douce, sans parfum, retire maquillage et crème solaire, se rince bien.",
+    "moins": "Un peu d'huile autour de la pompe ; un avis signale une brûlure à l'œil."
+   },
+   {
+    "k": "demaq",
+    "type": "Nettoyer",
+    "nom": "Démaquillant express yeux waterproof",
+    "marque": "Cien",
+    "note": 17.1,
+    "avis": "moy",
+    "pourquoi": "Seulement avec un mascara waterproof. Sinon l'huile Haruharu suffit.",
+    "usage": "Agiter, coton posé 10 secondes sur l'œil fermé, sans frotter.",
+    "noteSrc": "note INCI Beauty du « bi-phasé waterproof » Cien, version proche",
+    "avisRem": "Version exacte non confirmée. Note relevée dans un moteur de recherche.",
+    "inci": "Aqua, Ethylhexyl stearate, Isopropyl palmitate, 1,2-hexanediol, Panthenol, Dodecane, Helianthus annuus hybrid oil, Levulinic acid, Glycerin, Sodium levulinate, Methylpropanediol, Phenylpropanol, Caprylyl glycol, Sodium chloride, Sodium hydroxide, Citric acid, Ci 61565, Ci 60725",
+    "clients": [
+     {
+      "note": 3.7,
+      "nb": 14,
+      "site": "We Are Eves"
+     }
+    ],
+    "plus": "Très bon marché, retire le waterproof sans frotter.",
+    "moins": "Un peu huileux."
+   },
+   {
+    "k": "tonic",
+    "type": "Exfolier",
+    "nom": "Lotion tonifiante EGCG, AHA et PHA",
+    "marque": "Cien",
+    "note": 18.3,
+    "avis": "moy",
+    "pourquoi": "Exfolie : 1 dimanche sur 2 suffit avec un rétinol dans la semaine.",
+    "usage": "Le soir, jamais le même soir que le rétinol. SPF 50 le lendemain.",
+    "al": [
+     [
+      "Acides exfoliants (AHA, PHA)",
+      "Annoncés sur l'étiquette. Pas le même soir que le rétinol, SPF 50 le lendemain.",
+      "o"
+     ]
+    ]
+   },
+   {
+    "k": "masque",
+    "type": "Exfolier",
+    "nom": "Masque argile rose Exotic Coconut",
+    "marque": "Cien",
+    "note": 17.2,
+    "avis": "oui",
+    "pourquoi": "Nettoie les pores, 1 dimanche sur 2.",
+    "usage": "Temps de pose écrit sur le pot. Rincer avant que l'argile craquelle.",
+    "rem": "Composition de la version « Pure Coconut » (2021) : à comparer avec le pot.",
+    "inci": "Aqua, Talc, Glycerin, Caprylic/capric triglyceride, Cetearyl alcohol, Montmorillonite, Polyglyceryl-3 dicitrate/stearate, Glyceryl stearate, Pentaerythrityl distearate, Illite, Cocos nucifera oil, Distarch phosphate, Panthenol, Caprylyl glycol, Parfum, Xanthan gum, Kaolin, Ethylhexylglycerin, Allantoin, Hydroxyacetophenone, Alcohol, Rosa canina fruit extract, Ci 77491, Camellia sinensis leaf extract"
+   },
+   {
+    "k": "gommage",
+    "type": "Exfolier",
+    "nom": "Gommage café Exotic Coconut",
+    "marque": "Cien",
+    "note": 18.5,
+    "avis": "non",
+    "pourquoi": "Grains et alcool : trop agressif pour le visage avec un rétinol et des acides. À garder pour le corps.",
+    "usage": "Sur les jambes et les bras, 1 fois par semaine.",
+    "noteSrc": "note INCI Beauty du gommage Cien « Café & Coco », version proche",
+    "rem": "Composition de la version « Pure Coconut » : à comparer avec le tube.",
+    "inci": "Aqua, Alcohol, Glyceryl stearate SE, Glycerin, Coffea arabica seed powder, Hydrated silica, Coco-glucoside, Butyrospermum parkii butter, Cocos nucifera oil, Persea gratissima oil, Panthenol, Parfum, Prunus amygdalus dulcis oil, Levulinic acid, Xanthan gum, Sodium hydroxide, Palmitic acid, Stearic acid, Tocopherol, Sodium levulinate, Glycine soja oil, Tocopheryl acetate, Helianthus annuus seed oil, Rosa canina fruit extract, Ci 77499, Camellia sinensis leaf extract, Ci 77492"
+   },
+   {
+    "k": "glow",
+    "type": "Sérums",
+    "nom": "Glow Energie C+, sérum activateur éclat",
+    "marque": "Yves Rocher",
+    "note": 14.4,
+    "avis": "oui",
+    "pourquoi": "Dérivé doux de vitamine C, pour le matin.",
+    "usage": "1 ou 2 pressions le matin, avant la crème.",
+    "avisRem": "Nombre d'avis non trouvé. Note relevée dans un moteur de recherche.",
+    "inci": "Aqua, Coco-caprylate/caprate, Glycerin, Diglycerin, Pentylene glycol, Undecane, C10-18 triglycerides, Sodium ascorbyl phosphate, Carpobrotus edulis extract, Tropaeolum majus flower/leaf/stem extract, Parfum, Arachidyl alcohol, Tridecane, Hydroxyacetophenone, Polyacrylate crosspolymer-6, Inositol, Betaine, Behenyl alcohol, Ethylhexylglycerin, Methyl glucose sesquistearate, Arachidyl glucoside, Citric acid, Sclerotium gum, Sodium stearoyl glutamate, Xanthan gum, Tetramethyl acetyloctahydronaphthalenes, Maris aqua, Trisodium ethylenediamine disuccinate, Tocopherol, Helianthus annuus seed oil, Dimethyl phenethyl acetate, Aphloia theiformis leaf extract, Capsanthin/capsorubin, 1,2-hexanediol, Caprylyl glycol, Tetraselmis suecica extract, Potassium sorbate",
+    "clients": [
+     {
+      "note": 4.2,
+      "nb": null,
+      "site": "Yves Rocher Suisse"
+     }
+    ],
+    "plus": "Éclat progressif, texture légère, odeur discrète.",
+    "moins": "Pas adapté aux peaux sensibles (vitamine C, AHA, parfum) ; effet subtil."
+   },
+   {
+    "k": "centella",
+    "type": "Sérums",
+    "nom": "Madagascar Centella Probio-Cica",
+    "marque": "SKIN1004",
+    "note": 12.5,
+    "avis": "oui",
+    "pourquoi": "Apaise et répare les soirs sans rétinol.",
+    "usage": "Quelques gouttes sur peau propre.",
+    "paoSrc": "indiquée par un site tiers",
+    "avisRem": "Certains avis viennent d'échantillons gratuits.",
+    "inci": "Centella Asiatica Extract, Butylene Glycol, Glycerin, Water, Propanediol, Caprylic/Capric Triglyceride, Niacinamide, Lactobacillus/Centella Asiatica Extract Ferment Filtrate, 1,2-Hexanediol, Dipropylene Glycol, Polyglyceryl-3 Distearate, Acrylates/C10-30 Alkyl Acrylate Crosspolymer, C14-22 Alcohols, Arginine, Hydrogenated Lecithin, Betaine, Allantoin, Panthenol, Hydroxystearic Acid, Ethylhexylglycerin, Hydroxyethyl Acrylate/Sodium Acryloyldimethyl Taurate Copolymer, Glyceryl Stearate Citrate, Sodium Polyacrylate, Adenosine, C12-20 Alkyl Glucoside, Cetearyl Alcohol, Xanthan Gum, Macadamia Ternifolia Seed Oil, Sodium Phytate, Sodium Hyaluronate, Stearic Acid, Ceramide, Glyceryl Acrylate/Acrylic Acid Copolymer, Sorbitan Isostearate, Polyglyceryl-10 Myristate, Madecassic Acid, Asiaticoside, Phytosphingosine, Asiatic Acid, Sucrose Distearate, Polyglutamic Acid, Glucose, Lauric Acid, Phytosterols",
+    "pao": 12,
+    "clients": [
+     {
+      "note": 4.8,
+      "nb": 1737,
+      "site": "Walmart (USA, 95 ml)"
+     },
+     {
+      "note": 4.7,
+      "nb": 60,
+      "site": "Ulta (USA)"
+     }
+    ],
+    "plus": "Apaise, texture légère ou crémeuse non collante.",
+    "moins": "Picotements ou tiraillements chez certains ; pas assez hydratant pour les peaux sèches."
+   },
+   {
+    "k": "caf",
+    "type": "Sérums",
+    "nom": "Caffeine Solution 5% + EGCG",
+    "marque": "The Ordinary",
+    "note": 12.8,
+    "avis": "oui",
+    "pourquoi": "Pour les poches et les cernes.",
+    "usage": "1 goutte pour les deux yeux, matin ou soir. À garder au réfrigérateur.",
+    "pao": 12,
+    "paoSrc": "relevée sur l'emballage par Open Beauty Facts",
+    "inci": "Aqua (Water), Caffeine, Maltodextrin, Glycerin, Propanediol, Epigallocatechin Gallatyl Glucoside, Gallyl Glucoside, Hyaluronic Acid, Oxidized Glutathione, Melanin, Glycine Soja (Soybean) Seed Extract, Pentylene Glycol, Hydroxyethylcellulose, Polyacrylate Crosspolymer-6, Xanthan Gum, Lactic Acid, Dehydroacetic Acid, Trisodium Ethylenediamine Disuccinate, Propyl Gallate, Dimethyl Isosorbide, Benzylalcohol, 1,2-Hexanediol, Ethylhexylglycerin, Phenoxyethanol, Caprylyl Glycol",
+    "clients": [
+     {
+      "note": 4.3,
+      "nb": 2382,
+      "site": "Lookfantastic (UK)"
+     },
+     {
+      "note": 4.3,
+      "nb": 1844,
+      "site": "Sephora (UK)"
+     }
+    ],
+    "plus": "Pénètre vite, frais, réduit les poches chez certains, pas cher.",
+    "moins": "Résultats inégaux, peu d'effet sur les cernes ; sécheresse ou irritation parfois."
+   },
+   {
+    "k": "olay",
+    "type": "Rétinol",
+    "nom": "Retinol24 Night Cream",
+    "marque": "Olay",
+    "note": 2.5,
+    "avis": "moy",
+    "pourquoi": "Le plus doux des deux rétinols. 2 soirs par semaine au plus pour commencer.",
+    "usage": "1 petit pois le soir sur peau bien sèche.",
+    "rem": "Composition d'une version britannique sans parfum : à comparer avec le pot.",
+    "avisRem": "Version américaine ; une partie des avis vient de promotions.",
+    "inci": "Aqua, Dimethicone, Glycerin, Distarch Phosphate, Dimethicone Crosspolymer, Retinol, Retinyl Propionate, Tocopheryl Acetate, Caprylic/Capric Triglyceride, Niacinamide, Carnosine, Hydroxyacetophenone, Bht, Dimethiconol, Laureth-4, Laureth-7, Disodium EDTA, Polyacrylamide, Acrylates/C10-30 Alkyl Acrylate Crosspolymer, Ammonium Polyacrylate, Titanium Dioxide, C13-14 Alkane, Sodium Sulfite, Phenoxyethanol",
+    "clients": [
+     {
+      "note": 4.7,
+      "nb": 6280,
+      "site": "Target (USA)"
+     },
+     {
+      "note": 4.7,
+      "nb": 5265,
+      "site": "Sam's Club (USA)"
+     }
+    ],
+    "plus": "Peau plus douce et hydratée, texture qui pénètre vite, sans parfum.",
+    "moins": "Peluche parfois ; quelques cas de rougeurs, brûlure ou fini gras."
+   },
+   {
+    "k": "ret1",
+    "type": "Rétinol",
+    "nom": "Retinol 1% in Squalane",
+    "marque": "The Ordinary",
+    "note": 14.6,
+    "avis": "non",
+    "pourquoi": "Dose très forte : la limite européenne pour le visage est maintenant de 0,3 %. La marque le déconseille en cas de grossesse ou d'allaitement.",
+    "usage": "À ne pas utiliser en même temps qu'Olay.",
+    "paoSrc": "donnée par la marque, au réfrigérateur",
+    "inci": "Squalane, Caprylic/Capric Triglyceride, Simmondsia Chinensis (Jojoba) Seed Oil, Retinol, Solanum Lycopersicum (Tomato) Fruit Extract, Rosmarinus Officinalis (Rosemary) Leaf Extract, Hydroxymethoxyphenyl Decanone, Bht",
+    "pao": 3,
+    "clients": [
+     {
+      "note": 4.5,
+      "nb": 1015,
+      "site": "Lookfantastic (UK)"
+     },
+     {
+      "note": 4.5,
+      "nb": 856,
+      "site": "Cult Beauty (UK)"
+     }
+    ],
+    "plus": "Bon rapport qualité-prix, doux, texture légère.",
+    "moins": "Irritation possible, texture liquide lente à pénétrer, résultats pas toujours visibles."
+   },
+   {
+    "k": "mkl",
+    "type": "Hydrater et protéger",
+    "nom": "Crème régénérante redensifiante",
+    "marque": "MKL Green Nature",
+    "note": 12.6,
+    "avis": "oui",
+    "pourquoi": "Pour peaux sensibles, normales à sèches. Parfumée : à arrêter si elle pique après le rétinol.",
+    "usage": "1 noisette matin et soir.",
+    "inci": "Aqua (Water), Helianthus Annuus (Sunflower) Seed Oil, Octyldodecanol, Glycerin, Myristyl Myristate, Cetearyl Alcohol, Butyrospermum Parkii (Shea) Butter, Silybum Marianum Seed Oil, Sodium Hyaluronate, Royal Jelly Extract, Mel Extract (Honey Extract), Aloe Barbadensis Leaf Juice Powder, Parfum (Fragrance), Xanthan Gum, Caprylyl Glycol, Cetearyl Glucoside, Cera Alba (Beeswax), Sodium Stearoyl Glutamate, Tocopherol, Citric Acid, Hexamethylindanopyran, Tetramethyl Acetyloctahydronaphthalenes, Coumarin, Trimethylcyclopentenyl Methylisopentenol, Benzaldehyde",
+    "clients": [
+     {
+      "note": 5.0,
+      "nb": 2,
+      "site": "Atida"
+     }
+    ],
+    "plus": "Agréable, utilisée en crème de nuit."
+   },
+   {
+    "k": "cerave",
+    "type": "Hydrater et protéger",
+    "nom": "Fluide invisible toucher sec SPF 50+",
+    "marque": "CeraVe",
+    "note": 8.8,
+    "avis": "oui",
+    "pourquoi": "Indispensable avec un rétinol. L'alcool, 2e ingrédient, peut dessécher une peau sèche.",
+    "usage": "Tous les matins, 2 doigts de produit, en dernier.",
+    "avisRem": "Home Tester Club : des testeurs qui ont pu recevoir le produit. Note relevée dans un moteur de recherche.",
+    "inci": "Aqua / Water, Alcohol Denat, Diisopropyl Sebacate, Dicaprylyl Carbonate, Bis-Ethylhexyloxyphenol Methoxyphenyl Triazine, Ethylhexyl Triazone, Butyl Methoxydibenzoylmethane, Isopropyl Myristate, Glycerin, Niacinamide, Silica, Propylene Glycol Dicaprylate/Dicaprate, Tocopherol, Potassium Cetyl Phosphate, Copernicia Cerifera Cera / Carnauba Wax, Diethylamino Hydroxybenzoyl Hexyl Benzoate, Stearic Acid, Ceramide NP, Ceramide AP, Ceramide EOP, Carbomer, Glyceryl Stearate, Triethanolamine, Cetearyl Alcohol, Behentrimonium Methosulfate, Triethyl Citrate, Silica Silylate, Sodium Lauroyl Lactylate, Myristic Acid, Perlite, Cholesterol, Palmitic Acid, Chlorphenesin, Hydroxyacetophenone, Citric Acid, Caprylyl Glycol, Trisodium Ethylenediamine Disuccinate, Xanthan Gum, Phytosphingosine, Acrylates/C10-30 Alkyl Acrylate Crosspolymer, Benzoic Acid, PEG-100 Stearate",
+    "clients": [
+     {
+      "note": 4.8,
+      "nb": 197,
+      "site": "Home Tester Club"
+     },
+     {
+      "note": 4.8,
+      "nb": 193,
+      "site": "Nocibé"
+     }
+    ],
+    "plus": "Pas de traces blanches, toucher sec, bonne base de maquillage.",
+    "moins": "Effet matifiant jugé insuffisant par certains."
+   },
+   {
+    "k": "clarins",
+    "type": "Corps",
+    "nom": "Body Firming, crème lift-fermeté",
+    "marque": "Clarins",
+    "note": 14.2,
+    "avis": "non",
+    "pourquoi": "Crème pour le corps, pas pour le visage.",
+    "usage": "Sur le corps, matin ou soir, en massant.",
+    "avisRem": "Version américaine, nom un peu différent. Note relevée dans un moteur de recherche.",
+    "inci": "Aqua, Cocoglycerides, Butyrospermum parkii butter, Coco-caprylate/caprate, Propanediol, C14-22 alcohols, Cetearyl alcohol, Glycerin, 1,2-hexanediol, C12-20 alkyl glucoside, Cetearyl glucoside, Glyceryl caprylate, Parfum, Potassium cetyl phosphate, Acrylates/c10-30 alkyl acrylate crosspolymer, Ethylhexylglycerin, Tocopheryl acetate, Aloe barbadensis leaf juice powder, Disodium edta, Sodium hydroxide, Actinidia chinensis fruit extract, Betaine, Sorbitol, Petasites hybridus leaf extract, Mitracarpus scaber extract",
+    "clients": [
+     {
+      "note": 4.4,
+      "nb": 169,
+      "site": "Macy's (USA)"
+     },
+     {
+      "note": 4.1,
+      "nb": 26,
+      "site": "Landys Chemist (UK)"
+     }
+    ],
+    "plus": "Texture, parfum et hydratation.",
+    "moins": "Prix élevé ; raffermissement pas toujours visible."
+   }
+  ]
+ },
+ "complements": {
+  "nom": "Compléments alimentaires",
+  "e": "💊",
+  "c": "linear-gradient(135deg,#5CC6A0,#6FA8FF)",
+  "complement": true,
+  "schemas": [
+   {
+    "e": "🌞",
+    "titre": "Au petit-déjeuner",
+    "quand": "Tous les jours pendant la cure",
+    "etapes": [
+     {
+      "e": "🟠",
+      "g": "Vitamines",
+      "d": "2 gélules, grand verre d'eau",
+      "p": "multi"
+     },
+     {
+      "e": "💧",
+      "g": "Vitamine D",
+      "d": "1 goutte, avec un aliment gras",
+      "p": "d3k2"
+     }
+    ]
+   },
+   {
+    "e": "🌙",
+    "titre": "Au dîner",
+    "quand": "Tous les jours pendant la cure",
+    "etapes": [
+     {
+      "e": "🔵",
+      "g": "Magnésium",
+      "d": "1 gélule avec les multivitamines, 2 gélules sans elles",
+      "p": "magnesium"
+     }
+    ]
+   },
+   {
+    "e": "🩸",
+    "titre": "Seulement en cas de manque de fer",
+    "quand": "Après une prise de sang et l'avis d'un médecin",
+    "etapes": [
+     {
+      "e": "🟤",
+      "g": "Fer",
+      "d": "1 gélule avec un jus d'orange",
+      "p": "fer"
+     },
+     {
+      "e": "⏱️",
+      "g": "Attendre 2 heures",
+      "d": "Ils empêchent le fer de passer",
+      "n": "Thé, café, laitages, zinc et multivitamines"
+     }
+    ]
+   },
+   {
+    "e": "🔁",
+    "titre": "Après la cure de multivitamines",
+    "quand": "L'une après l'autre, jamais ensemble",
+    "etapes": [
+     {
+      "e": "🟠",
+      "g": "D'abord",
+      "d": "1 mois par sachet",
+      "p": "multi"
+     },
+     {
+      "e": "💇‍♀️",
+      "g": "Ensuite, au choix",
+      "d": "1 gélule par jour, au déjeuner",
+      "p": "biotine"
+     }
+    ]
+   }
+  ],
+  "bilan": [
+   [
+    "Magnésium",
+    425,
+    250,
+    "mg",
+    "300 (Nutrimea) + 125 (multivitamines)"
+   ],
+   [
+    "Zinc",
+    20,
+    25,
+    "mg",
+    "10 (biotine) + 10 (multivitamines), sans compter les repas"
+   ],
+   [
+    "Fer",
+    25,
+    40,
+    "mg",
+    "25 (Solgar)"
+   ],
+   [
+    "Sélénium",
+    105,
+    255,
+    "µg",
+    "50 (biotine) + 55 (multivitamines)"
+   ],
+   [
+    "Vitamine B6",
+    2.8,
+    12,
+    "mg",
+    "1,4 (Nutrimea) + 1,4 (multivitamines)"
+   ],
+   [
+    "Vitamine D",
+    17.5,
+    100,
+    "µg",
+    "12,5 (gouttes) + 5 (multivitamines)"
+   ]
+  ],
+  "regles": [
+   "Biotine et multivitamines ensemble : zinc et sélénium en double.",
+   "Avant une prise de sang : prévenir le laboratoire, la biotine peut fausser des résultats.",
+   "Grossesse, projet de grossesse ou allaitement : pas de multivitamines Novoma (vitamine A), avis médical pour le reste.",
+   "Traitement en cours : demander au pharmacien avant de commencer, surtout pour un anticoagulant."
+  ],
+  "produits": [
+   {
+    "k": "multi",
+    "type": "Vitamines",
+    "nom": "Multivitamines, 15 nutriments",
+    "marque": "Essentials by Novoma",
+    "avis": "oui",
+    "pourquoi": "La base : 15 nutriments, sans dose excessive.",
+    "usage": "2 gélules par jour avec un grand verre d'eau. Cure de 3 mois conseillée par la marque.",
+    "al": [
+     [
+      "Vitamine A",
+      "Déconseillé par la marque en cas de grossesse, de projet de grossesse, d'allaitement ou de ménopause.",
+      "r"
+     ],
+     [
+      "Biotine",
+      "Peut fausser certaines prises de sang : prévenir le laboratoire.",
+      "o"
+     ],
+     [
+      "Zinc et sélénium",
+      "En double avec la Biotine Novoma.",
+      "o"
+     ]
+    ],
+    "inci": "Complexe bisglycinate de magnésium (80% bisglycinate de magnésium, 20% oxyde de magnésium), gélule végétale (hydroxypropylméthylcellulose), acide L-ascorbique, acétate de D-alpha-tocophéryle, bisglycinate de zinc, acide folique, nicotinamide, L-sélénométhionine, D-pantothénate de calcium, acétate de rétinyle, D-biotine, cyanocobalamine, pyridoxal 5'-phosphate, cholécalciférol (lichen), riboflavine, chlorhydrate de thiamine",
+    "noteSrc": "Aucune note de composition publiée pour ce complément.",
+    "nutri": [
+     [
+      "Magnésium",
+      "125 mg",
+      "33 %"
+     ],
+     [
+      "Vitamine C",
+      "80 mg",
+      "100 %"
+     ],
+     [
+      "Niacine (B3)",
+      "16 mg",
+      "100 %"
+     ],
+     [
+      "Vitamine E",
+      "12 mg",
+      "100 %"
+     ],
+     [
+      "Sélénium",
+      "55 µg",
+      "100 %"
+     ],
+     [
+      "Zinc",
+      "10 mg",
+      "100 %"
+     ],
+     [
+      "Acide pantothénique (B5)",
+      "6 mg",
+      "100 %"
+     ],
+     [
+      "Vitamine B6",
+      "1,4 mg",
+      "100 %"
+     ],
+     [
+      "Vitamine B2",
+      "1,4 mg",
+      "100 %"
+     ],
+     [
+      "Vitamine B1",
+      "1,1 mg",
+      "100 %"
+     ],
+     [
+      "Vitamine A",
+      "800 µg",
+      "100 %"
+     ],
+     [
+      "Acide folique (B9)",
+      "200 µg",
+      "100 %"
+     ],
+     [
+      "Biotine",
+      "50 µg",
+      "100 %"
+     ],
+     [
+      "Vitamine D",
+      "5 µg",
+      "100 %"
+     ],
+     [
+      "Vitamine B12",
+      "2,5 µg",
+      "100 %"
+     ]
+    ],
+    "allerg": "La marque ne publie pas de liste d'allergènes.",
+    "clients": [
+     {
+      "note": 4.5,
+      "nb": 1246,
+      "site": "Amazon, repris par les-calories.com"
+     }
+    ]
+   },
+   {
+    "k": "biotine",
+    "type": "Vitamines",
+    "nom": "Biotine 450 µg, sélénium et zinc",
+    "marque": "Essentials by Novoma",
+    "avis": "moy",
+    "pourquoi": "Utile surtout en cas de carence, ce qui est rare. Jamais en même temps que les multivitamines.",
+    "usage": "1 gélule par jour au repas.",
+    "al": [
+     [
+      "Biotine",
+      "Peut fausser certaines prises de sang (thyroïde, cœur) : prévenir le laboratoire. Alerte de l'ANSM.",
+      "r"
+     ],
+     [
+      "Zinc et sélénium",
+      "En double avec les multivitamines.",
+      "o"
+     ],
+     [
+      "Farine de coco",
+      "Présente dans les ingrédients.",
+      "j"
+     ]
+    ],
+    "inci": "Amidon de riz, gomme d'acacia, gélule végétale (agent d'enrobage : hydroxypropylméthylcellulose), bisglycinate de zinc, farine de coco, L-sélénométhionine, D-biotine",
+    "noteSrc": "Aucune note de composition publiée pour ce complément.",
+    "nutri": [
+     [
+      "Biotine",
+      "450 µg",
+      "900 %"
+     ],
+     [
+      "Zinc",
+      "10 mg",
+      "100 %"
+     ],
+     [
+      "Sélénium",
+      "50 µg",
+      "91 %"
+     ]
+    ],
+    "allerg": "Contient de la farine de coco.",
+    "clients": [
+     {
+      "note": 4.4,
+      "nb": 3632,
+      "site": "Amazon, repris par les-calories.com"
+     }
+    ]
+   },
+   {
+    "k": "d3k2",
+    "type": "Vitamines",
+    "nom": "Vitamine D3 + K2 kids",
+    "marque": "Gloryfeel",
+    "avis": "oui",
+    "pourquoi": "Version enfants, mais 1 goutte (500 UI) convient aussi à un adulte, surtout en hiver.",
+    "usage": "1 goutte par jour. Ne pas ajouter un autre produit avec de la vitamine D.",
+    "al": [
+     [
+      "Vitamine K2",
+      "Diminue l'effet des anticoagulants AVK : interdit sans avis médical.",
+      "r"
+     ],
+     [
+      "Vitamine D",
+      "La marque demande l'avis d'un médecin, surtout pour une prise longue.",
+      "o"
+     ]
+    ],
+    "inci": "Huile de coco (huile MCT), vitamine D (cholécalciférol issu de lichen), vitamine K2 (ménaquinone-7, 99,7+% all-trans, K2VITAL)",
+    "noteSrc": "Aucune note de composition publiée pour ce complément.",
+    "nutri": [
+     [
+      "Vitamine D3",
+      "12,5 µg (500 UI) = 1 goutte",
+      "250 %"
+     ],
+     [
+      "Vitamine K2",
+      "25 µg = 1 goutte",
+      "30 %"
+     ]
+    ],
+    "allerg": "Huile de coco. Annoncé sans gluten ni lactose.",
+    "avisRem": "Même marque, mais gouttes pour adultes. Note relevée dans un moteur de recherche.",
+    "clients": [
+     {
+      "note": 4.9,
+      "nb": 322,
+      "site": "boutique Gloryfeel, version adulte"
+     }
+    ]
+   },
+   {
+    "k": "magnesium",
+    "type": "Minéraux",
+    "nom": "Magnésium bisglycinate + B6",
+    "marque": "Nutrimea",
+    "avis": "oui",
+    "pourquoi": "Forme bien tolérée. 3 gélules (300 mg) dépassent le repère européen de 250 mg par jour en complément.",
+    "usage": "1 gélule au dîner avec les multivitamines, 2 sans elles.",
+    "al": [
+     [
+      "Dose",
+      "Au-delà de 250 mg par jour en complément : risque de diarrhée.",
+      "o"
+     ],
+     [
+      "Antibiotiques",
+      "Pas en même temps que les cyclines et les quinolones.",
+      "o"
+     ],
+     [
+      "Reins",
+      "Maladie des reins : avis médical.",
+      "r"
+     ]
+    ],
+    "inci": "Bisglycinate de magnésium, chlorhydrate de pyridoxine, gélule végétale (hydroxypropylméthylcellulose), antiagglomérants : acides gras et carbonate de magnésium",
+    "noteSrc": "Aucune note de composition publiée pour ce complément.",
+    "nutri": [
+     [
+      "Magnésium",
+      "300 mg",
+      "80 %"
+     ],
+     [
+      "Vitamine B6",
+      "1,40 mg",
+      "100 %"
+     ]
+    ],
+    "allerg": "Annoncé sans gluten, sans lactose, sans allergène.",
+    "avisRem": "Avis du site de la marque. Note relevée dans un moteur de recherche.",
+    "clients": [
+     {
+      "note": 4.8,
+      "nb": 1214,
+      "site": "Nutrimea (site de la marque)"
+     }
+    ],
+    "plus": "Bien toléré ; les clients disent ressentir moins de fatigue, mieux dormir, moins de crampes (ressentis non vérifiés).",
+    "moins": "Certains ne remarquent aucun effet."
+   },
+   {
+    "k": "fer",
+    "type": "Minéraux",
+    "nom": "Fer doux 25 mg",
+    "marque": "Solgar",
+    "avis": "moy",
+    "pourquoi": "Seulement si une prise de sang montre un manque : trop de fer est toxique.",
+    "usage": "1 gélule par jour, à 2 heures du thé, du café, des laitages et du zinc.",
+    "al": [
+     [
+      "Fer sans carence",
+      "Le fer s'accumule. Prise de sang (ferritine) avant de commencer.",
+      "r"
+     ],
+     [
+      "Enfants",
+      "Surdosage dangereux avant 6 ans : hors de portée.",
+      "r"
+     ],
+     [
+      "Thyroïde",
+      "À espacer d'un traitement pour la thyroïde.",
+      "o"
+     ]
+    ],
+    "inci": "Bisglycinate de fer (Ferrochel), cellulose microcristalline, hydroxypropylméthylcellulose (gélule), stéarate de magnésium végétal",
+    "noteSrc": "Aucune note de composition publiée pour ce complément.",
+    "nutri": [
+     [
+      "Fer (bisglycinate)",
+      "25 mg",
+      "179 %"
+     ]
+    ],
+    "allerg": "Annoncé sans blé, soja, gluten ni lait.",
+    "avisRem": "Note relevée dans un moteur de recherche.",
+    "clients": [
+     {
+      "note": 4.8,
+      "nb": 47416,
+      "site": "iHerb (90 gélules)"
+     },
+     {
+      "note": 4.8,
+      "nb": 4592,
+      "site": "Walmart (USA, 180 gélules)"
+     }
+    ],
+    "plus": "Bien toléré par l'estomac, peu de constipation, gélules faciles à avaler.",
+    "moins": "Quelques cas de gêne ou pression à l'estomac, odeur métallique, couvercle parfois bloqué, dose jugée faible par certains."
+   },
+   {
+    "k": "ginger",
+    "type": "Plantes",
+    "nom": "Ginger Shot",
+    "marque": "Detox Organica",
+    "avis": "moy",
+    "pourquoi": "Boisson d'épices, pas un soin. Le poivre augmente l'absorption du curcuma : à prendre de temps en temps, pas en cure.",
+    "usage": "½ cuillère à café dans une boisson, 2 ou 3 fois par semaine au plus.",
+    "al": [
+     [
+      "Curcuma et poivre",
+      "L'Anses a reçu des signalements d'hépatites avec des compléments au curcuma. À éviter en cas de maladie du foie ou de la bile.",
+      "r"
+     ],
+     [
+      "Anticoagulants",
+      "Pas sans avis médical.",
+      "r"
+     ],
+     [
+      "Piment",
+      "Peut brûler l'estomac.",
+      "j"
+     ],
+     [
+      "Quantité de curcuma",
+      "Non indiquée par la marque.",
+      "j"
+     ]
+    ],
+    "inci": "Gingembre, Curcuma, Cayenne, Poivre noir, Poudre de jus d'orange",
+    "noteSrc": "Aucune note de composition publiée pour ce complément.",
+    "allerg": "Pas de liste d'allergènes trouvée.",
+    "clients": [
+     {
+      "note": 3.9,
+      "nb": 39,
+      "site": "Amazon, repris par les-calories.com"
+     }
+    ]
+   }
+  ]
+ }
 };
-let soinVue = 'cheveux';
+/* ---------- Soins : fiches, alertes, dates ---------- */
+// Repérage automatique dans la composition : [motif, titre, explication, couleur]
+const ALERTES = [
+  [/\bretinol\b|retinyl|\bretinal\b/i, 'Rétinol (vitamine A)', 'À éviter pendant une grossesse ou un projet de grossesse. Rend la peau sensible au soleil : le soir seulement, SPF 50 le matin.', 'r'],
+  [/butylphenyl methylpropional/i, 'Lilial', 'Interdit dans les cosmétiques en Europe depuis mars 2022 : ancienne formule.', 'r'],
+  [/hydroxyisohexyl 3-cyclohexene/i, 'Lyral', 'Allergène interdit dans les cosmétiques en Europe depuis 2021 : ancienne formule.', 'r'],
+  [/methylisothiazolinone|methylchloroisothiazolinone/i, 'Isothiazolinones', 'Conservateurs connus pour provoquer des allergies. Interdits en Europe dans les produits sans rinçage pour la méthylisothiazolinone.', 'r'],
+  [/dmdm hydantoin|imidazolidinyl urea|diazolidinyl urea|quaternium-15|bronopol/i, 'Libérateur de formaldéhyde', 'Conservateur qui peut provoquer des allergies.', 'r'],
+  [/cyclotetrasiloxane/i, 'Silicone volatil D4', 'Interdit dans les cosmétiques en Europe (suspecté de nuire à la fertilité).', 'r'],
+  [/cyclopentasiloxane|cyclohexasiloxane|cyclomethicone/i, 'Silicone volatil D5 / D6', 'Polluant persistant de l\'eau, usage restreint en Europe.', 'o'],
+  [/propylparaben|butylparaben/i, 'Parabènes à longue chaîne', 'Suspectés d\'agir sur les hormones ; dose limitée en Europe.', 'o'],
+  [/methylparaben|ethylparaben/i, 'Parabènes', 'Conservateurs autorisés, à dose limitée.', 'j'],
+  [/\bbht\b/i, 'BHT', 'Antioxydant dont l\'effet sur les hormones est étudié en Europe ; dose limitée.', 'o'],
+  [/ethylhexyl methoxycinnamate/i, 'Filtre octinoxate', 'Filtre solaire suspecté d\'agir sur les hormones.', 'o'],
+  [/homosalate/i, 'Filtre homosalate', 'Filtre solaire suspecté d\'agir sur les hormones ; dose limitée en Europe.', 'o'],
+  [/octocrylene/i, 'Filtre octocrylène', 'Peut provoquer des allergies ; se dégrade en vieillissant : ne pas garder d\'une année sur l\'autre.', 'o'],
+  [/ammonium lauryl sulfate|sodium lauryl sulfate|sodium laureth sulfate|sodium coco-sulfate|ammonium laureth sulfate/i, 'Sulfates', 'Lavent fort : peuvent dessécher les cheveux poreux et la peau.', 'o'],
+  [/olefin sulfonate/i, 'Sulfonate d\'oléfine', 'Lave presque aussi fort qu\'un sulfate, même avec la mention « sans sulfate ».', 'o'],
+  [/alcohol denat|sd alcohol/i, 'Alcool dénaturé', 'Peut dessécher.', 'o'],
+  [/dimethicone|dimethiconol|amodimethicone|trisiloxane|[a-z]methicone|silsesquioxane/i, 'Silicones', 'Gainent et font briller, mais s\'accumulent et peuvent alourdir des cheveux fins. S\'éliminent au shampoing.', 'j'],
+  [/paraffinum liquidum|mineral oil|petrolatum|isoparaffin/i, 'Huile minérale', 'Issue du pétrole : protège en surface, ne nourrit pas.', 'j'],
+  [/salicylic acid/i, 'Acide salicylique', 'Exfoliant ou conservateur selon la dose. À éviter en cas d\'allergie à l\'aspirine.', 'j'],
+  [/glycolic acid|mandelic acid|gluconolactone|lactobionic acid/i, 'Acides exfoliants (AHA, PHA)', 'Pas le même soir que le rétinol. SPF 50 le lendemain.', 'o'],
+  [/phenoxyethanol/i, 'Phénoxyéthanol', 'Conservateur autorisé, limité à 1 %.', 'j'],
+  [/\bedta\b/i, 'EDTA', 'Peu biodégradable ; sans danger connu pour la peau.', 'j'],
+  [/parfum|fragrance|aroma\b/i, 'Parfum', 'Peut irriter les peaux sensibles ou provoquer une allergie.', 'j'],
+  [/\bci 1[0-9]{4}|ci 60730|ext\. violet 2|acid violet/i, 'Colorants de synthèse', 'Peuvent tacher la peau, les ongles et le linge.', 'j'],
+];
+const ALLERGENES = ['Amyl Cinnamal', 'Amylcinnamyl Alcohol', 'Anise Alcohol', 'Benzyl Alcohol', 'Benzyl Benzoate', 'Benzyl Cinnamate', 'Benzyl Salicylate', 'Butylphenyl Methylpropional', 'Cinnamal', 'Cinnamyl Alcohol', 'Citral', 'Citronellol', 'Coumarin', 'Eugenol', 'Farnesol', 'Geraniol', 'Hexyl Cinnamal', 'Hydroxycitronellal', 'Isoeugenol', 'Limonene', 'Linalool', 'Methyl 2-Octynoate', 'Alpha-Isomethyl Ionone', 'Evernia Prunastri', 'Evernia Furfuracea', 'Carvone', 'Menthol', 'Vanillin', 'Linalyl Acetate', 'Geranyl Acetate', 'Camphor', 'Pinene', 'Terpineol', 'Tetramethyl Acetyloctahydronaphthalenes', 'Hexamethylindanopyran', 'Trimethylcyclopentenyl Methylisopentenol', 'Beta-Caryophyllene', 'Benzaldehyde', 'Rose Ketones', 'Lavandula', 'Mentha Piperita', 'Citrus Aurantium', 'Eucalyptus Globulus'];
+const ALIMENTS = [[/prunus amygdalus|sweet almond/i, 'Amande'], [/arachis|peanut/i, 'Arachide'], [/glycine soja|soybean|glycine max/i, 'Soja'], [/triticum|wheat/i, 'Blé'], [/\bmilk\b|\blac\b|lactose|casein/i, 'Lait'], [/sesamum/i, 'Sésame'], [/cocos nucifera|coconut/i, 'Coco'], [/\bmel\b|honey|royal jelly|propolis/i, 'Produits de la ruche'], [/macadamia|corylus|juglans|anacardium/i, 'Fruits à coque'], [/avena/i, 'Avoine']];
+const sansTiret = s => s.toLowerCase().replace(/[-\s]+/g, ' ');
+// Comparaison ingrédient par ingrédient : « Hexyl Cinnamal » n'est pas « Cinnamal »
+const allergenesDe = inci => { const L = (inci || '').split(',').map(x => sansTiret(x).trim()); return ALLERGENES.filter(a => { const s = sansTiret(a); return L.some(x => x === s || x.startsWith(s + ' ')); }); };
+const estCheveux = p => SOINS.cheveux.produits.some(x => x.k === p.k), estCompl = p => SOINS.complements.produits.some(x => x.k === p.k);
+// Alertes : celles du produit, puis celles repérées dans la composition
+const alertesDe = p => (p.al || []).concat(estCompl(p) ? [] : ALERTES.filter(a => a[0].test(p.inci || '') && !(estCheveux(p) && /Acides exfoliants/.test(a[1]))).map(a => [a[1], a[1] === 'Silicones' && !estCheveux(p) ? 'Lissent la surface de la peau, ne nourrissent pas. Sans danger connu.' : a[2], a[3]])
+  .filter(a => !(p.al || []).some(b => b[0] === a[0])));
+
+const tousProduits = () => Object.values(SOINS).flatMap(s => s.produits);
+const produitDe = k => tousProduits().find(p => p.k === k);
+const datesSoin = k => (D.soinsDates || {})[k] || {};
+const paoDe = p => { const s = datesSoin(p.k).pao; return s != null ? s : p.pao || null; };
+const ajouteMois = (k, n) => { const [a, m, j] = k.split('-').map(Number), dernier = new Date(a, m - 1 + n + 1, 0).getDate(); return cle(new Date(a, m - 1 + n, Math.min(j, dernier))); };
+const jolieDate = k => k.split('-').reverse().join('/');
+// Date limite : la plus proche entre « ouverture + durée » et la date imprimée
+function limiteDe(p) {
+  const d = datesSoin(p.k), pao = paoDe(p), L = [];
+  if (d.ouvert && pao) L.push(ajouteMois(d.ouvert, pao));
+  if (d.imprimee) L.push(d.imprimee);
+  return L.sort()[0] || null;
+}
+function etatDe(p) {
+  const l = limiteDe(p); if (!l) return { e: 'inconnu', t: estCompl(p) ? 'Date imprimée à noter' : datesSoin(p.k).ouvert ? 'Durée à noter' : 'Date d\'ouverture à noter' };
+  const n = Math.round((new Date(l + 'T12:00') - new Date(auj() + 'T12:00')) / 864e5);
+  return n < 0 ? { e: 'perime', t: 'Périmé depuis le ' + jolieDate(l), l } : n <= 30 ? { e: 'bientot', t: 'À finir avant le ' + jolieDate(l), l } : { e: 'bon', t: 'Bon jusqu\'au ' + jolieDate(l), l };
+}
+const couleurNote = n => n == null ? '#A79BB8' : n >= 15 ? '#1FA971' : n >= 10 ? '#7DB928' : n >= 5 ? '#F0932B' : '#E0405E';
+const motNote = n => n == null ? '' : n >= 15 ? 'Excellent' : n >= 10 ? 'Bon' : n >= 5 ? 'Médiocre' : 'Mauvais';
+const fr = n => String(n).replace('.', ',');
+const rond = p => p.note == null && p.clients && p.clients.length
+  ? `<span class="note" style="background:${couleurNote(p.clients[0].note * 4 - 2)}">${fr(p.clients[0].note)}<small>/5</small></span>`
+  : `<span class="note" style="background:${couleurNote(p.note)}">${p.note == null ? '?' : fr(p.note)}<small>/20</small></span>`;
+const milliers = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+const etoiles = n => `<span class="et5" style="--p:${n * 20}%">★★★★★</span>`;
+const clientsCourt = p => p.clients && p.clients.length ? `<small class="cl">${etoiles(p.clients[0].note)} ${fr(p.clients[0].note)}/5${p.clients[0].nb ? ` · ${milliers(p.clients[0].nb)} avis` : ''}</small>` : '<small class="cl">Pas d\'avis client trouvé</small>';
+const clientsFiche = p => `<h3>Avis des clients</h3>${p.clients && p.clients.length ? p.clients.map(c => `<div class="sf-cl">${etoiles(c.note)}<b>${fr(c.note)}/5</b><span>${c.nb ? milliers(c.nb) + ' avis · ' : ''}${esc(c.site)}</span></div>`).join('') : '<p>Aucun avis client trouvé pour ce produit.</p>'}${p.clients && p.clients.length ? `<p class="sf-src">${esc([p.clients.reduce((s, c) => s + (c.nb || 0), 0) < 10 && p.clients[0].nb ? 'Très peu d\'avis : note peu fiable.' : '', p.avisRem || ''].filter(Boolean).join(' '))}</p>` : ''}
+  ${p.fins ? `<div class="sf-ret f"><b>Cheveux fins ou bouclés</b><p>${esc(p.fins)}</p></div>` : ''}${p.plus ? `<div class="sf-ret p"><b>👍 Ce qu'ils aiment</b><p>${esc(p.plus)}</p></div>` : ''}${p.moins ? `<div class="sf-ret m"><b>👎 Ce qu'ils reprochent</b><p>${esc(p.moins)}</p></div>` : ''}`;
+const AVIS = { oui: ['✅', 'Adapté'], moy: ['🟠', 'À utiliser peu'], non: ['⛔', 'Pas adapté'] };
+const amazon = q => 'https://www.amazon.fr/s?k=' + encodeURIComponent(q).replace(/%20/g, '+');
+
+let soinVue = 'cheveux', soinFiche = null;
+function ficheSoin() {
+  const p = produitDe(soinFiche); if (!p) return '';
+  const d = datesSoin(p.k), pao = paoDe(p), et = etatDe(p), al = alertesDe(p), co = estCompl(p), ag = allergenesDe(p.inci), food = ALIMENTS.filter(a => a[0].test(p.inci || '')).map(a => a[1]);
+  const coul = { r: '#E0405E', o: '#F0932B', j: '#E3B505' };
+  return `<div class="fiche-fond" id="calFermer"></div><div class="soin-fiche" id="soinFiche">
+    <div class="sf-tete">${rond(p)}<div><b>${esc(p.nom)}</b><small>${esc(p.marque)}</small></div><button data-sfermer="1" aria-label="Fermer">✕</button></div>
+    <p class="sf-src">${p.note == null ? (p.noteSrc ? esc(p.noteSrc) : 'Aucune note de composition publiée.') : `Composition : ${motNote(p.note).toLowerCase()} · ${esc(p.noteSrc || 'note INCI Beauty')}`}</p>
+    ${clientsFiche(p)}
+    ${p.avis ? `<div class="sf-avis ${p.avis}"><b>${AVIS[p.avis][0]} ${AVIS[p.avis][1]}</b><p>${esc(p.pourquoi || '')}</p></div>` : ''}
+    ${p.usage ? `<h3>Utilisation</h3><p>${esc(p.usage)}</p>` : ''}
+    <h3>${co ? 'Péremption' : 'Ouverture et péremption'}</h3>
+    <div class="sf-etat ${et.e}">${et.t}</div>
+    <label>Ouvert le <input type="date" data-sdate="ouvert" max="${auj()}" value="${d.ouvert || ''}"></label>
+    <label>Durée après ouverture <span class="sf-pm"><button data-spao="-1">−</button><b>${pao ? pao + ' mois' : '?'}</b><button data-spao="1">+</button></span></label>
+    <label>Date imprimée <input type="date" data-sdate="imprimee" value="${d.imprimee || ''}"></label>
+    <p class="sf-src">${d.pao != null ? 'Durée notée à la main.' : co ? 'Pour un complément, la date imprimée sur le paquet compte en premier.' : p.pao ? 'Durée ' + (p.paoSrc || 'annoncée pour ce produit') + '. À comparer avec le petit pot ouvert dessiné sur l\'emballage.' : 'Durée non trouvée : elle est écrite dans le petit pot ouvert dessiné sur l\'emballage (6M, 12M…).'}</p>
+    <h3>Alertes</h3>
+    ${al.length ? al.map(a => `<div class="sf-al"><i style="background:${coul[a[2]]}"></i><div><b>${esc(a[0])}</b><p>${esc(a[1])}</p></div></div>`).join('') : p.inci ? '<p>Aucune alerte repérée dans la composition.</p>' : ''}${p.inci ? '' : '<p>Composition non trouvée : les autres alertes sont impossibles à vérifier.</p>'}
+    ${p.nutri ? `<h3>Doses par jour</h3>${p.nutri.map(n => `<div class="sf-nut"><span>${esc(n[0])}</span><b>${esc(n[1])}</b><small>${esc(n[2])}</small></div>`).join('')}<p class="sf-src">Pour la dose complète conseillée par la marque. Le pourcentage est celui des apports de référence.</p>` : ''}
+    <h3>Allergènes</h3>
+    ${p.allerg ? `<p>${esc(p.allerg)}</p>` : p.inci ? `<p class="sf-puces">${ag.length || food.length ? ag.concat(food).map(a => `<span>${esc(a)}</span>`).join('') : 'Aucun allergène déclaré repéré.'}</p>` : '<p>Composition non trouvée.</p>'}
+    <h3>Composition</h3>
+    <p class="sf-inci">${p.inci ? esc(p.inci) : 'Non trouvée. Une photo du dos du produit, envoyée à Claude, permettra de l\'ajouter.'}</p>
+    ${p.rem ? `<p class="sf-src">${esc(p.rem)}</p>` : ''}</div>`;
+}
+const schemaEtape = (x, i) => {
+  const p = x.p && produitDe(x.p), et = p && etatDe(p), corps = `<span class="sc-n">${i + 1}</span><span class="sc-e">${x.e}</span><span class="sc-t"><em>${esc(x.g)}</em><b>${esc(p ? p.nom : x.n || '')}</b>${x.d ? `<small>${esc(x.d)}</small>` : ''}${et && et.e === 'perime' ? '<small class="sc-x">⛔ Périmé, ne pas utiliser</small>' : ''}</span>`;
+  return p ? `<button class="sc-pas" data-sprod="${p.k}">${corps}${rond(p)}</button>` : `<div class="sc-pas">${corps}</div>`;
+};
 function ecranSoins() {
   const S = SOINS[soinVue];
   const tete = (e, l) => `<div class="carte-tete"><div class="pastille" style="background:${S.c}">${e}</div><h2>${l}</h2></div>`;
-  return `<header class="tete soins"><div class="sous">Mes produits et ma routine</div><h1>Soins</h1>
+  const dates = S.produits.map(p => [p, etatDe(p)]), urg = dates.filter(x => x[1].e === 'perime' || x[1].e === 'bientot').sort((x, y) => x[1].l < y[1].l ? -1 : 1), anoter = dates.filter(x => x[1].e === 'inconnu').length;
+  const ligne = p => { const et = etatDe(p); return `<button class="soin-ligne" data-sprod="${p.k}">${rond(p)}<span><b>${esc(p.nom)}</b><small>${esc(p.marque)}</small>${clientsCourt(p)}<small>${p.avis ? AVIS[p.avis].join(' ') : ''}</small><small class="et ${et.e}">${et.t}</small></span><i>›</i></button>`; };
+  return `<header class="tete soins"><h1>Soins</h1>
     <div class="periodes">${Object.entries(SOINS).map(([k, s]) => `<button data-soin="${k}" class="${k === soinVue ? 'choisi' : ''}">${s.e} ${s.nom}</button>`).join('')}</div></header>
-    <section class="carte">${tete(S.e, 'Ma routine')}${S.routine.length ? S.routine.map(r => `<div class="soin-moment"><b>${esc(r.moment)}</b><ol>${r.etapes.map(x => `<li>${esc(x)}</li>`).join('')}</ol></div>`).join('') : '<p class="petit">Votre routine apparaîtra ici, une fois vos produits ajoutés.</p>'}</section>
-    <section class="carte">${tete('🧴', 'Mes produits')}${S.produits.length ? `<div class="liste" style="padding:0 16px 14px">${S.produits.map((p, n) => `${n && S.produits[n - 1].type === p.type ? '' : `<h3 class="soin-groupe">${esc(p.type)}</h3>`}<div class="soin-produit"><b>${esc(p.nom)}</b><small>${esc(p.marque)}</small>${p.usage ? `<p>${esc(p.usage)}</p>` : ''}</div>`).join('')}</div>` : '<p class="petit">Aucun produit pour le moment. Envoyez leurs photos à Claude dans la conversation.</p>'}</section>`;
+    ${urg.length ? `<section class="carte">${tete('⏳', 'À jeter ou à finir')}<div class="liste">${urg.map(x => ligne(x[0])).join('')}</div></section>` : ''}
+    ${(S.schemas || []).map(s => `<section class="carte">${tete(s.e, esc(s.titre))}<p class="sc-quand">${esc(s.quand)}</p><div class="sc">${s.etapes.map(schemaEtape).join('')}</div></section>`).join('')}
+    ${S.semaine ? `<section class="carte">${tete('🗓️', 'Semaine type')}<div class="sc-sem">${S.semaine.map(x => `<div style="background:${x[3]}"><em>${x[0]}</em><span>${x[1]}</span><small>${esc(x[2])}</small></div>`).join('')}</div>${S.semaineNote ? `<p class="sc-quand">${esc(S.semaineNote)}</p>` : ''}</section>` : ''}
+    ${S.bilan ? `<section class="carte">${tete('⚖️', 'Tout pris le même jour')}<div class="sc-bil">${S.bilan.map(b => { const x = b[1] / b[2] * 100, c = x > 100 ? '#E0405E' : x >= 75 ? '#F0932B' : '#1FA971'; return `<div><p><b>${esc(b[0])}</b><em style="color:${c}">${fr(b[1])} ${b[3]} sur ${b[2]}</em></p><span><i style="width:${Math.min(100, x)}%;background:${c}"></i></span><small>${x > 100 ? '⛔ Au-dessus de la limite · ' : ''}${esc(b[4])}</small></div>`; }).join('')}</div><p class="sc-quand">Limites européennes par jour pour un adulte (EFSA). Magnésium : limite des compléments seulement. Fer : niveau jugé sûr.</p></section>` : ''}
+    ${S.regles ? `<section class="carte">${tete('💡', 'À retenir')}<div class="soin-moment"><ul>${S.regles.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div></section>` : ''}
+    ${S.produits.some(p => p.avis === 'non') ? `<section class="carte">${tete('⛔', 'À exclure')}<div class="liste">${S.produits.filter(p => p.avis === 'non').map(p => `<button class="soin-ligne" data-sprod="${p.k}">${rond(p)}<span><b>${esc(p.nom)}</b><small>${esc(p.pourquoi || '')}</small></span><i>›</i></button>`).join('')}</div></section>` : ''}
+    ${S.conseils ? `<section class="carte">${tete('🛒', 'Produits conseillés')}<div class="liste">${S.conseils.map(c => `<div class="soin-conseil">${rond(c)}<span><b>${esc(c.nom)}</b>${clientsCourt(c)}<small>${esc(c.pourquoi)}</small><a href="${amazon(c.q)}">Voir sur Amazon</a></span></div>`).join('')}</div></section>` : ''}
+    <section class="carte">${tete(S.complement ? '💊' : '🧴', 'Mes produits')}${S.produits.length ? `${anoter ? `<p class="sc-quand">${anoter} date${anoter > 1 ? 's' : ''} à noter : toucher un produit pour l'ajouter.</p>` : ''}<div class="liste">${S.produits.map((p, n) => `${n && S.produits[n - 1].type === p.type ? '' : `<h3 class="soin-groupe">${esc(p.type)}</h3>`}${ligne(p)}`).join('')}</div>` : '<p class="petit">Aucun produit pour le moment. Photos à envoyer à Claude dans la conversation.</p>'}</section>`;
 }
+function clicFiche(b) {
+  if (b.dataset.sfermer || b.id === 'calFermer') { soinFiche = null; dessiner(); return; }
+  if (b.dataset.spao) {
+    const p = produitDe(soinFiche), T = D.soinsDates = D.soinsDates || {}, d = T[p.k] = T[p.k] || {};
+    d.pao = Math.max(1, Math.min(60, (paoDe(p) || (b.dataset.spao > 0 ? 11 : 13)) + +b.dataset.spao)); sauver(); dessiner();
+  }
+}
+$('#cal').addEventListener('change', e => {
+  const i = e.target.closest('[data-sdate]'); if (!i || !soinFiche) return;
+  const T = D.soinsDates = D.soinsDates || {}, d = T[soinFiche] = T[soinFiche] || {};
+  if (i.value) d[i.dataset.sdate] = i.value; else delete d[i.dataset.sdate];
+  sauver(); dessiner(); toast('📅 Date notée');
+});
 let tempDur = 90;
 function ecranTemperature() {
   const parJour = {}; ((D.montre && D.montre.temp) || []).forEach(t => { if (t.v != null) parJour[cle(new Date(t.t))] = t.v; });
@@ -850,7 +2600,9 @@ function validerDictee() {
 /* ---------- Dessin + évènements ---------- */
 function dessiner() {
   const y = $('#ecran').scrollTop;
-  $('#cal').innerHTML = calendrier();
+  const yf = ($('#soinFiche') || {}).scrollTop || 0;
+  $('#cal').innerHTML = soinFiche ? ficheSoin() : calendrier();
+  if ($('#soinFiche')) $('#soinFiche').scrollTop = yf;
   $('#ecran').innerHTML = onglet === 'jour' ? ecranJour() : onglet === 'poids' ? ecranPoids() : onglet === 'bilan' ? ecranBilan() : onglet === 'sport' ? ecranSport() : onglet === 'calendrier' ? ecranCalendrier() : onglet === 'temperature' ? ecranTemperature() : onglet === 'cycle' ? ecranCycle() : onglet === 'soins' ? ecranSoins() : ecranMontre();
   $('#ecran').scrollTop = y;
   document.querySelectorAll('.onglets button').forEach(b => b.classList.toggle('actif', b.dataset.o === onglet));
@@ -907,7 +2659,8 @@ $('#ecran').addEventListener('click', e => {
   else if (b.dataset.cdr) { D.cycleInfo = D.cycleInfo || {}; D.cycleInfo.regles = Math.max(2, Math.min(10, ((D.cycleInfo.regles) || 5) + +b.dataset.cdr)); sauver(); dessiner(); }  else if (b.dataset.pdur) { poidsDur = +b.dataset.pdur; dessiner(); }
   else if (b.dataset.cyadd) { const k = ($('#cyDate') || {}).value || auj(); if (b.dataset.cyadd === 'r') { D.regles = [...new Set([...(D.regles || []), k])].sort(); toast('🩸 Règles ajoutées'); } else { D.ovuls = [...new Set([...(D.ovuls || []), k])].sort(); toast('🥚 Ovulation ajoutée'); } sauver(); dessiner(); }
   else if (b.dataset.cysup) { const t = b.dataset.cysup[0], k = b.dataset.cysup.slice(1); if (t === 'r') D.regles = (D.regles || []).filter(x => x !== k); else D.ovuls = (D.ovuls || []).filter(x => x !== k); sauver(); dessiner(); }
-  else if (b.dataset.soin) { soinVue = b.dataset.soin; dessiner(); }
+  else if (b.dataset.soin) { soinVue = b.dataset.soin; $('#ecran').scrollTop = 0; dessiner(); }
+  else if (b.dataset.sprod) { soinFiche = b.dataset.sprod; dessiner(); }
   else if (b.dataset.tdur) { tempDur = +b.dataset.tdur; dessiner(); }
   else if (b.dataset.aller) { onglet = b.dataset.aller; $('#ecran').scrollTop = 0; dessiner(); }
   else if (b.dataset.nv) { nuitVue = b.dataset.nv; dessiner(); }
@@ -926,7 +2679,7 @@ $('#ecran').addEventListener('submit', e => {
   if (f.dataset.sportform) { const n = joli(i.value.trim()); if (n) { D.sport.push({ id: Date.now() + Math.random(), jour, nom: n, min: 30 }); sauver(); dessiner(); } return; }
   ajouter(f.dataset.cat, i.value);
 });
-window.retour = () => { if (onglet !== 'jour') { onglet = 'jour'; dessiner(); return true; } if (jour !== auj()) { jour = auj(); dessiner(); return true; } return false; };
+window.retour = () => { if (soinFiche) { soinFiche = null; dessiner(); return true; } if (onglet !== 'jour') { onglet = 'jour'; dessiner(); return true; } if (jour !== auj()) { jour = auj(); dessiner(); return true; } return false; };
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden && window.Sante) { Sante.montreLire(365); if (Sante.withingsLire) Sante.withingsLire(); } if (!document.hidden && jour !== auj() && onglet === 'jour') dessiner(); });
 dessiner();
@@ -951,6 +2704,7 @@ $('#ecran').addEventListener('change', e => {
 })();
 $('#cal').addEventListener('click', e => {
   const b = e.target.closest('button,#calFermer'); if (!b) return;
+  if (soinFiche) { clicFiche(b); return; }
   if (b.id === 'calFermer') { calOuvert = false; dessiner(); }
   else if (b.dataset.calm) { const [a, m] = calMois.split('-').map(Number), d = new Date(a, m - 1 + +b.dataset.calm, 1); calMois = `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; dessiner(); }
   else if (b.dataset.cal) { jour = b.dataset.cal; calOuvert = false; if (onglet !== 'jour' && onglet !== 'sport') onglet = 'jour'; dessiner(); }
