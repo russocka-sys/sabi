@@ -265,3 +265,5 @@ p.sf-src,.soin-fiche p.sf-src{color:var(--doux);font-size:13.5px;line-height:1.4
 .sf-cl{display:flex;align-items:center;gap:8px;padding:6px 0;flex-wrap:wrap;font-size:15px}.sf-cl span:last-child{color:var(--doux);font-size:14px}
 .sf-nut{display:flex;align-items:baseline;gap:8px;padding:8px 0;border-bottom:1px solid #E8EEF0;font-size:15px}.sf-nut span{flex:1}.sf-nut small{color:var(--doux);font-size:13.5px;min-width:52px;text-align:right}
 .ligne small.src{margin-left:8px;font-size:13px;color:var(--doux);font-weight:400}
+.barres{height:150px;margin-top:6px}.barres .b span{line-height:14px}
+.cal-grille button.choisi small,.cal-grille button.regles.choisi small{color:#fff}

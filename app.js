@@ -1,8 +1,8 @@
 'use strict';
 /* Ma Santé — données gardées sur le téléphone (localStorage). */
 const CLE = 'sante-v1';
-const VERSION = '6.7';
-const nomAppli = p => /withings/.test(p) ? 'Withings' : /clue/.test(p) ? 'Clue' : /shealth|samsung/.test(p) ? 'Samsung Health' : /google|fit/.test(p) ? 'Google' : p === 'android' ? 'le téléphone' : p.split('.').pop();
+const VERSION = '6.8';
+const nomAppli = p => /withings/.test(p) ? 'Withings' : /healthconnect/.test(p) ? 'le téléphone' : /shealth|samsung/.test(p) ? 'Samsung Health' : /google|fit/.test(p) ? 'Google' : p === 'android' ? 'le téléphone' : p.split('.').pop();
 const FATIGUE = [['😄', 'En forme'], ['🙂', 'Bien'], ['😐', 'Moyen'], ['😩', 'Fatiguée'], ['😴', 'Épuisée']];
 if (localStorage.getItem(CLE) && !JSON.parse(localStorage.getItem(CLE)).hc) { const v = JSON.parse(localStorage.getItem(CLE)); v.hc = v.montre; localStorage.setItem(CLE, JSON.stringify(v)); }
 const D = Object.assign({ entrees: [], poids: [], montre: null, fatigue: {}, ecran: { jours: {} }, sport: [] }, JSON.parse(localStorage.getItem(CLE) || '{}'));
@@ -37,7 +37,7 @@ function reprendre() {
     }
     if (m && !montreRecue) ['hc', 'withings'].forEach(k => { if (m[k]) D[k] = m[k]; });
     fusion();
-  }).catch(() => {}).then(() => { copieLue = true; ecrire(); dessiner(); });
+  }).catch(() => {}).then(() => { copieLue = true; ecrire(); dessiner(); rendre(); });
 }
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -195,9 +195,9 @@ function ecranMontre() {
   const sc = ok && M.autorisees === M.total;
   html += `<section class="carte connexions" style="margin-top:16px;position:relative;z-index:2"><div class="carte-tete"><h2>État des connexions</h2></div>
     ${ligne('🔗', 'Santé Connect', !M ? 'vérification…' : M.etat === 'absent' ? 'indisponible' : sc ? 'connectée' : ok ? `connectée en partie (${M.autorisees}/${M.total})` : 'pas connectée', sc, sc ? '' : `<button class="cx-b" id="autoriser">Connecter</button>`)}
-    ${ligne('⌚', 'Compte Withings', D.withingsEtat === 'ok' ? ('connecté · ' + (D.withings ? D.withings.poids.length + ' pesées, ' + D.withings.temp.length + ' températures, ' + D.withings.sommeil.length + ' nuits' : 'lecture…')) : D.withingsEtat === 'connexion' ? 'connexion en cours…' : D.withingsEtat === 'erreur' ? 'erreur : ' + (D.withingsMsg || '') + ' · reconnectez' : 'pas connecté', D.withingsEtat === 'ok', D.withingsEtat === 'ok' ? '' : '<button class="cx-b" id="wConnecter">Connecter</button>')}
+    ${ligne('⌚', 'Compte Withings', D.withingsEtat === 'ok' ? ('connecté · ' + (D.withings ? D.withings.sommeil.length + ' nuits' : 'lecture…')) : D.withingsEtat === 'connexion' ? 'connexion en cours…' : D.withingsEtat === 'erreur' ? 'erreur : ' + (D.withingsMsg || '') + ' · reconnectez' : 'pas connecté', D.withingsEtat === 'ok', D.withingsEtat === 'ok' ? '' : '<button class="cx-b" id="wConnecter">Connecter</button>')}
     <div style="padding:4px 16px 14px"><button class="btn violet" id="actualiser">Tout synchroniser maintenant</button></div>
-    <p class="petit">Version ${VERSION} · ${ok ? 'ont écrit dans Santé Connect : ' + (orig.map(nomAppli).join(', ') || 'personne') : ''}</p></section>`;
+    <p class="petit">Version ${VERSION} · ${ok ? 'ont écrit dans Santé Connect : ' + ([...new Set(orig.map(nomAppli))].join(', ') || 'personne') : ''}</p></section>`;
   if (!ok) return html;
   // Sommeil : regroupé par nuit (jour du réveil)
   const nuits = {};
@@ -398,17 +398,79 @@ window.recevoirClue = txt => {
 };
 window.recevoirWithings = txt => {
   const o = JSON.parse(txt);
-  if (o.etat === 'ok') { D.withings = o; D.withingsEtat = 'ok'; toast(`⌚ Withings : ${o.sommeil.length} nuits, ${o.poids.length} pesées`); }
+  if (o.etat === 'ok') { D.withings = o; D.withingsEtat = 'ok'; }
   else D.withingsEtat = o.etat;
   if (o.etat === 'non' || o.etat === 'refus') D.withings = null;
   // la connexion envoie parfois deux fois le même code : le second échoue alors que le premier a réussi.
   // On relit donc une fois avant d'annoncer une erreur.
   if (o.etat === 'erreur' && !recevoirWithings.essai) { recevoirWithings.essai = true; D.withingsEtat = 'connexion'; setTimeout(() => Sante.withingsLire(), 3000); dessiner(); return; }
   if (o.etat === 'ok' || o.etat === 'non') recevoirWithings.essai = false;
-  D.withingsMsg = o.etat === 'erreur' ? (o.message || 'lecture impossible') : '';
+  D.withingsMsg = o.etat === 'erreur' ? (o.message || 'lecture impossible') : ''; if (o.etat === 'ok') setTimeout(rendre);
   if (o.etat === 'erreur') toast('Withings : ' + (o.message || 'lecture impossible'));
   fusion(); garderMontre(); ecrire(); dessiner();
 };
+
+// Saisies retrouvées dans la sauvegarde du téléphone. Elles sont chiffrées ici : seule la mémoire du téléphone permet de les lire.
+// Elles complètent ce qui manque, sans jamais remplacer une saisie déjà présente.
+const RETOUR = { c: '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', k: {
+  'a2ce31e110f78b08': 'INa0axQJMEP3PVh9BCTFwKnuFYMbRCm5vG2VvYRg/zK1mGUrxw6EI4iSIANGD98NOh259hiqVsEU3f53',
+  '0c4dd58dab64d535': 'uOguHkmaKCU36Tv8zMtc3nb5Vuo+8U0GC5sfDLHqDqWm4CGAgVEU6CU4RGgKTPB4+ajued4JgPO4am/c',
+  '3ee190e98ca12ac0': 'mm3/wHVDI+d4KdD3QUyBC2gF/lyEmUVYylPlnW/pl98+OsNFTte/mpdARz5KEMHsvvipZvJJ1+dY/Oto',
+  '97ca3c2382f68151': 'boj8MnQU7tJj+FGZdI0jFIQ6aeJsCvdKJgD+H0rus9VPBChkxELXVVnwtaHfb6XbSaBrfliqZqagqHSv',
+  'cd7316517f8fcd0b': 'x9bV54wpGGzPIM3YrRBlsn9JXjS7/jNWLN8WFrdnsNLMSyjVqF1eukWbUphUSeHUXbrI8Y9yL1PdLGvv',
+  '231c722a927bb2a9': '/9cN6cAtyaYYppL/Qe/PnXkJK9mzKfiKFHSUTpEnERXL5OH2a+meBgXsQmFuV4U5Z8AftLWw70c7TCQt',
+  'e1018ee6ecc3846e': 'QMAbRKGX4YQpgcqEbJ5tnHOIZT5MKbSSaN2lfNaw2XRMiSkc/Cmiof438NvVUPTnCS/r+zUcrpN+FDEM',
+  'e25291e6fca4d247': 'tdYDez58EE7um4xTCYro69KGUOc7SxpNv8ZB9fPl40zmwGrIEA5xhz5BlK0wKGZh4OQCDotxQFKCsp1l',
+  'ffe26cfdcdca7cda': 'leHLSKqfBAzhJqH2UEUs4Juf6dI4irDJ9gzxRBTRdXl/u91mHgJifqvYS61GbS0xg2kzgv3VxM+mjS2A',
+  '4e8f71bf4e033590': 'UiAISnnJwkPhDIi1A+WKkPUsmFeEtWrV8JOpBaH4q2XM+Mz013XJr+A6lrKcqAxTsdu7zO0cca7/Si88',
+  'd79b481cacb333ce': 'RwQyCBPp87tOttZu7OCHdN8Q+o6lF8yyYNwAAL/bh0Nxefa4i4l1X5b8aR7CzXjw82ZPTY+pkMQOSv+E',
+  '0faece14cb1bf2c1': 'KAGLNLGNiOhB4gN741OduOHwXOqVviEsTB6ejjasnh4o28FLAPG0o2IDwoWVvcH23C7PxW+ks4PqPCeB',
+  'fef262b2aef414d7': 'RpPweCfl02hxFxcSmZmmrkK3Dr9litEqlJL31Yb2Pw0hKQqtJ476MlfKD5va3z7/lKoXeaM7BenX2Mxt',
+  '4a436742ef4bf761': 'zvQ+oTv27QHkfhD38Nax/yA5s2fpoNgi4927+fwYW3xLtrcKm0NtSAFDNKPvnRDCuEumMLE1xANtrDcC',
+  '45543f21e7dd2238': 'jADyLaWMIc6uRlqmub50K7CB5AKu5FdXKZVwr6AkjkMvvOZ6wc2MmD+tFLJvKjuvZey6MLemTAHRsT63',
+  'db4d07d68c9c4b07': 'zg+a8yyHMGreeGG1WmUHoCdhyL64QbGc8p53CXeKDaKl3P8aHHPQXaa4oo1z2tISefJT8Q+ikJbfiQBZ',
+  'a97703cb8f6c8235': 'oEq83HPRLgccqECa7HLQsFkJfoR5USre4Zi9a+UAfyPy4EQTR9Wtp6FNnrHUjDygVr1qrm74Egp/iCiO',
+  '516d782ea4485178': 'O6PU94R/3ZbjYsipH8DVeRQ4BocbNhWNPrGyAKEDo2KYS2HZQq0U2oQVR8bcat9y5jmst/QbPR3zgpU9',
+  'ebfb759489417406': 'QYXCyrSreTwYvER1d1HjLY0F6x/sKAr8QE8USiX+ugk9BrkmU9OzfSqmpGPDvCM/Vjh7eKpjSCMymXVp',
+  '90c77fc1bad90da1': '4fSGunqoYWPRT0GeSefwci+NKWyLd7CRvuwW2VGh51N7XhJJ8fHjnxM4PeEj9wHjW6OSe11/0uu7OK+p',
+  'd47be94d2bdec625': 'Sc8WrDy8qommPEDquHfX2zMmzJEzGAUaaDeXItfDEphzMBI8k3shorsH9qRD0YVqzLgTPeKRPTKh8cQf',
+  '8c2192fd1310aec5': 'OihaIV9iXAT6hqRuVFi0wt6O1mlN6xZVzzhx/e43DBuTTYlC8zlqEBQw/d2Gyj4jN4PJP7kmWk3y2kbC',
+  'aee1dd97d916501a': 'tbDIcwDL/wt+XkOpSvtxQKg5bVuD+05Iqp6TYrVLlczP0om1cKqJg66J1QoXyftdSdP+vCbIljDz1pDL',
+  '8bc57ada3e395762': 'ohIjIQYXH8XmaS29wje10e7mI5T3VS4xayyQu3yoHPdMJEGMImM5PrSX5NS+5bvJt3fLumO7FS76mYT7',
+  'fd71cb71f2679629': '1nyAZ9irWE6f8dV/MEiUd+UgR1lOw9yzJaZHkVUyUquc35/nhwJh4OTfqy80MPcrEUYG4HcuAF0rwxNb',
+  'ff8463646d62d4cc': '7RgbyDN8vUnE/kYbMZRkncF8LXT/myZjOyHN16h6U1slGph5yc+7H8tVb0m+m6B/9pQkRSxW8Vui7NVo',
+  'c0febf1139046ecb': 'jHvfJel0OfoN1pQigPjl4fhcqLIOawn3ZY5V15qAUYazqp+PMNL0o6QL+EXFPYW5/VCET6N2HpCWevZb',
+  'b548d3a1c2b40aea': 'qWt14Hnk3s0n1o3iMBgZN0aUEWNY4Ay0oA3oUVIIpFV9e5utk9Bo4mUpZDHgppVjTfEJrru/SOv0fiNb',
+  '1211aa7aeba7f710': 'zyUNdDGXuL6xEhpgYdp5D1UtIDkAFGpwkhX1GGngZwkreIW+faYtgHyOm4H4zxbnOb6bJIuvcxocmyCM',
+  '4cefeba719933e79': 'mKHr7LBvqJHm/zswKxhefqhRzc3R9Btc3zVsLvkZvMjoojZLJe8nhcIFtideLwHo3i2AFsyHT9p3ixlO',
+  '82d92e32f1d8e0b6': '/eWJa6bQ4mSvpvww4+54pmBAkKfZ9ojn1dnULT8jU4PYLy3snd1Mt/KhhUsyIc4YLh06b/LE18j92o4Q',
+  'f228c8e48bd24c23': 'Q5ZiB80Ao5pKy0Bhstq0ObeRXrfqrMmWPf7Fnedeky4I1TRy+U3iDTf4XsaxKbhC1j8haFONW3/z5Md6',
+  'f3a56ece7bf611ca': 'OQqMFDSX0h8pcD/pgIHeJhYw6LSQgbp20eEv4X+bvWBtqXh+TxE7MibaXAm0rR4APK71K4ENP/rbNkiR',
+  '4ace4e154c088732': 'p0mUWUK758dLSZo5D2NbYAsh4EByq5Z7GBc3Vkd4mZxz4Zn2GgQEObPsWsQo4nwG5L+YU1mHnMWC6OqE',
+} };
+async function rendre() {
+  if (D.rendu || !copieLue || rendre.enCours || !D.withings || !(D.withings.sommeil || []).length) return;
+  rendre.enCours = true;
+  try {
+    const sha = t => crypto.subtle.digest('SHA-256', new TextEncoder().encode(t));
+    const ouvrir = async (k, o) => new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: o.slice(0, 12) }, await crypto.subtle.importKey('raw', k, 'AES-GCM', false, ['decrypt']), o.slice(12)));
+    const oct = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+    const mois = {}; D.withings.sommeil.forEach(n => { const k = new Date(n.d).toISOString().slice(0, 7); (mois[k] = mois[k] || new Set()).add(n.d + '-' + n.f); });
+    for (const m of Object.values(mois)) {
+      const s = 'sabi|' + [...m].sort().join(','), t = [...new Uint8Array(await sha('t' + s))].slice(0, 8).map(x => x.toString(16).padStart(2, '0')).join('');
+      if (!RETOUR.k[t]) continue;
+      const p = JSON.parse(new TextDecoder().decode(await ouvrir(await ouvrir(await sha('k' + s), oct(RETOUR.k[t])), oct(RETOUR.c))));
+      ['entrees', 'sport'].forEach(k => { const vus = new Set((D[k] || []).map(x => x.id)); D[k] = p[k].filter(x => !vus.has(x.id)).concat(D[k] || []); });
+      const jp = new Set(D.poids.map(x => x.jour)); D.poids = p.poids.filter(x => !jp.has(x.jour)).concat(D.poids);
+      D.fatigue = Object.assign({}, p.fatigue, D.fatigue);
+      D.cycleInfo = Object.assign({}, p.cycleInfo, D.cycleInfo || {});
+      const la = D.regles || [], ecart = (a, b) => Math.abs(new Date(a + 'T12:00') - new Date(b + 'T12:00')) / 864e5;
+      D.regles = la.concat(p.regles.filter(k => !la.some(x => ecart(x, k) < 10) && !(D.reglesNon || []).includes(k))).sort();
+      D.rendu = true; sauver(); dessiner(); toast('🩸 Règles et saisies retrouvées'); break;
+    }
+  } catch (e) { console.warn('retour', e); }
+  rendre.enCours = false;
+}
 
 /* ---------- Écran Bilan : température × cycle × poids × fatigue ---------- */
 let bilanJours = 60;
@@ -3336,7 +3398,7 @@ function ecranSport() {
     <form class="ajout" data-sportform="1"><input placeholder="Autre activité…" autocomplete="off"><button style="background:var(--mer)">+</button></form></section>
   ${seances.length ? `<section class="carte"><div class="carte-tete"><div class="pastille" style="background:#DFEDF4">⌚</div><h2>Vu par la montre</h2></div><div class="liste">${seances.map(s => `<div class="ligne"><span>${TYPES_HC[s.type] || s.titre || 'Activité'} · ${new Date(s.d).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</span><b>${duree(Math.round((s.f - s.d) / 60000))}</b></div>`).join('')}</div></section>` : ''}
   <section class="carte"><div class="carte-tete"><div class="pastille" style="background:#E2F2EA">👟</div><h2>Mes pas, 7 jours</h2></div>
-    <div class="barres">${sept.map(k => { const p = (SJ[k] || {}).pas || 0; return `<div class="b"><span>${p ? (p / 1000).toFixed(1).replace('.', ',') + 'k' : ''}</span><div class="col" style="height:${Math.max(3, p / maxPas * 100)}%;background:${p ? '#7FB3C4' : '#EEE'}"></div>${new Date(k + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'narrow' })}</div>`; }).join('')}</div>
+    <div class="barres">${sept.map(k => { const p = (SJ[k] || {}).pas || 0; return `<div class="b"><span>${p ? (p / 1000).toFixed(1).replace('.', ',') + 'k' : ''}</span><div class="col" style="height:calc((100% - 40px) * ${Math.max(.03, p / maxPas).toFixed(3)});background:${p ? '#7FB3C4' : '#EEE'}"></div>${new Date(k + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'narrow' })}</div>`; }).join('')}</div>
     <p class="petit">Pas et calories : lus dans Santé Connect (Withings ou téléphone).</p></section>`;
 }
 
