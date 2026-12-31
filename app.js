@@ -1,7 +1,7 @@
 'use strict';
 /* Ma Santé — données gardées sur le téléphone (localStorage). */
 const CLE = 'sante-v1';
-const VERSION = '6.5';
+const VERSION = '6.6';
 const nomAppli = p => /withings/.test(p) ? 'Withings' : /clue/.test(p) ? 'Clue' : /shealth|samsung/.test(p) ? 'Samsung Health' : /google|fit/.test(p) ? 'Google' : p === 'android' ? 'le téléphone' : p.split('.').pop();
 const FATIGUE = [['😄', 'En forme'], ['🙂', 'Bien'], ['😐', 'Moyen'], ['😩', 'Fatiguée'], ['😴', 'Épuisée']];
 if (localStorage.getItem(CLE) && !JSON.parse(localStorage.getItem(CLE)).hc) { const v = JSON.parse(localStorage.getItem(CLE)); v.hc = v.montre; localStorage.setItem(CLE, JSON.stringify(v)); }
@@ -10,11 +10,35 @@ const D = Object.assign({ entrees: [], poids: [], montre: null, fatigue: {}, ecr
 // qui sont trop volumineuses : un trop-plein ne doit jamais empêcher d'enregistrer vos saisies.
 const MONTRE = ['montre', 'hc', 'withings'];
 try { const m = JSON.parse(localStorage.getItem('sante-montre') || '{}'); MONTRE.forEach(k => { if (m[k]) D[k] = m[k]; }); } catch (e) {}
-const sauver = () => {
-  const perso = {}; Object.keys(D).forEach(k => { if (!MONTRE.includes(k)) perso[k] = D[k]; });
-  try { localStorage.setItem(CLE, JSON.stringify(perso)); } catch (e) { toast('⚠️ Enregistrement impossible'); }
-  try { localStorage.setItem('sante-montre', JSON.stringify({ hc: D.hc, withings: D.withings })); } catch (e) { try { localStorage.removeItem('sante-montre'); } catch (_) {} }
+// Enregistrement. Le téléphone écrit localStorage avec du retard (jusqu'à plusieurs minutes quand les données de la
+// montre sont grosses) : une fermeture avant perdait les saisies. Chaque saisie part donc aussi, tout de suite, dans
+// une base à part, avec une copie par jour. Les données de la montre vont seulement dans cette base.
+const majLue = D.maj || 0; let copieLue = false, saisieAvant = false, montreRecue = false;
+const maBase = new Promise((ok, ko) => { try { const r = indexedDB.open('sante-sabi', 1); r.onupgradeneeded = () => r.result.createObjectStore('copies'); r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error); r.onblocked = () => ko(new Error('bloquée')); } catch (e) { ko(e); } });
+maBase.catch(() => {});
+const mettre = paires => maBase.then(b => new Promise((ok, ko) => { const t = b.transaction('copies', 'readwrite', { durability: 'strict' }), c = t.objectStore('copies'); paires.forEach(([k, v]) => c.put(v, k)); t.oncomplete = ok; t.onerror = t.onabort = () => ko(t.error); }));
+const lireCopie = k => maBase.then(b => new Promise((ok, ko) => { const r = b.transaction('copies').objectStore('copies').get(k); r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error); }));
+const persoDe = () => { const p = {}; Object.keys(D).forEach(k => { if (!MONTRE.includes(k)) p[k] = D[k]; }); return p; };
+const ecrire = () => {
+  const s = JSON.stringify(persoDe()); let ok = true;
+  try { localStorage.setItem(CLE, s); } catch (e) { try { localStorage.removeItem('sante-montre'); localStorage.setItem(CLE, s); } catch (_) { ok = false; } }
+  if (!copieLue) return;
+  mettre([['perso', s]].concat(D.maj ? [['jour:' + cle(new Date()), s]] : [])).catch(() => { if (!ok) toast('⚠️ Enregistrement impossible'); });
 };
+const sauver = () => { D.maj = Date.now(); if (!copieLue) saisieAvant = true; ecrire(); };
+const garderMontre = () => { montreRecue = true; mettre([['montre', JSON.stringify({ hc: D.hc, withings: D.withings })]]).catch(() => {}); };
+// À l'ouverture : si la copie est plus récente que ce que le téléphone a relu, elle est reprise
+function reprendre() {
+  Promise.all([lireCopie('perso'), lireCopie('montre')]).then(([p, m]) => {
+    p = p && JSON.parse(p); m = m && JSON.parse(m);
+    if (p && (p.maj || 0) > majLue) {
+      if (saisieAvant) ['entrees', 'sport'].forEach(k => { const vus = new Set((p[k] || []).map(x => x.id)); p[k] = (p[k] || []).concat((D[k] || []).filter(x => !vus.has(x.id))); });
+      Object.assign(D, p); if (saisieAvant) D.maj = Date.now();
+    }
+    if (m && !montreRecue) ['hc', 'withings'].forEach(k => { if (m[k]) D[k] = m[k]; });
+    fusion();
+  }).catch(() => {}).then(() => { copieLue = true; ecrire(); dessiner(); });
+}
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const pad = n => String(n).padStart(2, '0');
@@ -106,7 +130,7 @@ function ecranJour() {
 
 /* ---------- Écran Poids ---------- */
 function ecranPoids() {
-  const pj = {}; ((D.montre && D.montre.poids) || []).forEach(p => { pj[cle(new Date(p.t))] = { jour: cle(new Date(p.t)), kg: p.kg, montre: true }; });
+  const pj = {}; ((D.montre && D.montre.poids) || []).forEach(p => { pj[cle(new Date(p.t))] = { jour: cle(new Date(p.t)), kg: p.kg, montre: p.src || 'Withings' }; });
   D.poids.forEach(p => pj[p.jour] = p);
   const P = Object.values(pj).sort((a, b) => a.jour.localeCompare(b.jour));
   const der = P[P.length - 1];
@@ -120,7 +144,7 @@ function ecranPoids() {
     <button class="btn" id="noterPoids">Noter mon poids du jour</button></section>`;
   if (P.length > 1) html += `<section class="carte"><div class="carte-tete"><div class="pastille" style="background:#E2F2EA">📈</div><h2>Mon évolution</h2></div><div class="periodes nv">${[[30, '1 mois'], [90, '3 mois'], [180, '6 mois'], [365, '1 an'], [0, 'Tout']].map(([n, l]) => `<button data-pdur="${n}" class="${n === poidsDur ? 'choisi' : ''}">${l}</button>`).join('')}</div><div class="graph">${courbe(poidsDur ? P.filter(p => p.jour > aJour(auj(), -poidsDur)) : P)}</div></section>`;
   if (P.length) html += `<section class="carte"><div class="carte-tete"><div class="pastille" style="background:#DFEDF4">🗓️</div><h2>Mes pesées</h2></div><div class="liste">${P.slice(-15).reverse().map(p =>
-    `<div class="ligne"><span>${new Date(p.jour + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' })}</span><span><b>${p.kg.toFixed(1).replace('.', ',')} kg</b>${p.montre ? '<small>⌚</small>' : `<button data-supprpoids="${p.jour}">✕</button>`}</span></div>`).join('')}</div></section>`;
+    `<div class="ligne"><span>${new Date(p.jour + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' })}</span><span><b>${p.kg.toFixed(1).replace('.', ',')} kg</b>${p.montre ? `<small class="src">${esc(p.montre)}</small>` : `<button data-supprpoids="${p.jour}">✕</button>`}</span></div>`).join('')}</div></section>`;
   return html;
 }
 let poidsDur = 90;
@@ -344,7 +368,7 @@ function fusion() {
     const nuitsHC = new Set(base.sommeil.map(s => cle(new Date(s.f))));
     m.sommeil = base.sommeil.concat(w.sommeil.filter(s => !nuitsHC.has(cle(new Date(s.f)))));
     m.temp = base.temp.concat(w.temp);
-    m.poids = (base.poids || []).concat(w.poids);
+    m.poids = (base.poids || []).map(p => Object.assign({ src: 'Santé Connect' }, p)).concat(w.poids.map(p => Object.assign({ src: 'Withings' }, p)));
     m.sportJours = Object.assign({}, w.sportJours, base.sportJours || {});
     m.origines = [...new Set((base.origines || []).concat(['com.withings.wiscale2']))];
   }
@@ -353,7 +377,7 @@ function fusion() {
 window.recevoirMontre = txt => {
   const o = JSON.parse(txt); o.quand = Date.now();
   if (o.etat === 'ok' || !D.hc || D.hc.etat !== 'ok') D.hc = o;
-  fusion(); sauver(); dessiner();
+  fusion(); garderMontre(); ecrire(); dessiner();
 };
 // Import Clue : lecture souple de toutes les formes de fichier (JSON, CSV)
 window.recevoirClue = txt => {
@@ -383,7 +407,7 @@ window.recevoirWithings = txt => {
   if (o.etat === 'ok' || o.etat === 'non') recevoirWithings.essai = false;
   D.withingsMsg = o.etat === 'erreur' ? (o.message || 'lecture impossible') : '';
   if (o.etat === 'erreur') toast('Withings : ' + (o.message || 'lecture impossible'));
-  fusion(); sauver(); dessiner();
+  fusion(); garderMontre(); ecrire(); dessiner();
 };
 
 /* ---------- Écran Bilan : température × cycle × poids × fatigue ---------- */
@@ -2837,7 +2861,8 @@ window.retour = () => { if (soinFiche) { soinFiche = null; dessiner(); return tr
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden && window.Sante) { Sante.montreLire(365); if (Sante.withingsLire) Sante.withingsLire(); } if (!document.hidden && jour !== auj() && onglet === 'jour') dessiner(); });
 dessiner();
-try { fusion(); sauver(); dessiner(); } catch (e) {}
+try { fusion(); dessiner(); } catch (e) {}
+reprendre();
 if (window.Sante) { Sante.montreLire(365); if (Sante.withingsLire) Sante.withingsLire(); }
 // Modifier une date de règles / ovulation
 $('#ecran').addEventListener('change', e => {
