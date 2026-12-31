@@ -1,7 +1,7 @@
 'use strict';
 /* Ma Santé — données gardées sur le téléphone (localStorage). */
 const CLE = 'sante-v1';
-const VERSION = '5.9';
+const VERSION = '6.0';
 const nomAppli = p => /withings/.test(p) ? 'Withings' : /clue/.test(p) ? 'Clue' : /shealth|samsung/.test(p) ? 'Samsung Health' : /google|fit/.test(p) ? 'Google' : p === 'android' ? 'le téléphone' : p.split('.').pop();
 const FATIGUE = [['😄', 'En forme'], ['🙂', 'Bien'], ['😐', 'Moyen'], ['😩', 'Fatiguée'], ['😴', 'Épuisée']];
 if (localStorage.getItem(CLE) && !JSON.parse(localStorage.getItem(CLE)).hc) { const v = JSON.parse(localStorage.getItem(CLE)); v.hc = v.montre; localStorage.setItem(CLE, JSON.stringify(v)); }
@@ -423,6 +423,21 @@ function phaseDuJour(k) {
   const h = hormones(k); if (!h) return 'cycle inconnu';
   return h.j <= 5 ? 'règles' : h.j < h.ov - 1 ? 'folliculaire' : h.j <= h.ov + 1 ? 'ovulation' : 'lutéale';
 }
+// ---- Soins : produits possédés et routine conseillée (remplis d'après les photos envoyées à Claude) ----
+// produits : { nom, marque, type, usage } ; routine : { moment, etapes: [texte] }
+const SOINS = {
+  cheveux: { nom: 'Cheveux', e: '💇‍♀️', c: 'linear-gradient(135deg,#B56BFF,#FF7FB0)', produits: [], routine: [] },
+  visage: { nom: 'Visage', e: '🧖‍♀️', c: 'linear-gradient(135deg,#FF9A8B,#FFC46B)', produits: [], routine: [] },
+};
+let soinVue = 'cheveux';
+function ecranSoins() {
+  const S = SOINS[soinVue];
+  const tete = (e, l) => `<div class="carte-tete"><div class="pastille" style="background:${S.c}">${e}</div><h2>${l}</h2></div>`;
+  return `<header class="tete soins"><div class="sous">Mes produits et ma routine</div><h1>Soins</h1>
+    <div class="periodes">${Object.entries(SOINS).map(([k, s]) => `<button data-soin="${k}" class="${k === soinVue ? 'choisi' : ''}">${s.e} ${s.nom}</button>`).join('')}</div></header>
+    <section class="carte">${tete(S.e, 'Ma routine')}${S.routine.length ? S.routine.map(r => `<div class="soin-moment"><b>${esc(r.moment)}</b><ol>${r.etapes.map(x => `<li>${esc(x)}</li>`).join('')}</ol></div>`).join('') : '<p class="petit">Votre routine apparaîtra ici, une fois vos produits ajoutés.</p>'}</section>
+    <section class="carte">${tete('🧴', 'Mes produits')}${S.produits.length ? `<div class="liste" style="padding:0 16px 14px">${S.produits.map(p => `<div class="soin-produit"><b>${esc(p.nom)}</b><small>${esc([p.marque, p.type].filter(Boolean).join(' · '))}</small>${p.usage ? `<p>${esc(p.usage)}</p>` : ''}</div>`).join('')}</div>` : '<p class="petit">Aucun produit pour le moment. Envoyez leurs photos à Claude dans la conversation.</p>'}</section>`;
+}
 let tempDur = 90;
 function ecranTemperature() {
   const parJour = {}; ((D.montre && D.montre.temp) || []).forEach(t => { if (t.v != null) parJour[cle(new Date(t.t))] = t.v; });
@@ -776,7 +791,7 @@ function validerDictee() {
 function dessiner() {
   const y = $('#ecran').scrollTop;
   $('#cal').innerHTML = calendrier();
-  $('#ecran').innerHTML = onglet === 'jour' ? ecranJour() : onglet === 'poids' ? ecranPoids() : onglet === 'bilan' ? ecranBilan() : onglet === 'sport' ? ecranSport() : onglet === 'calendrier' ? ecranCalendrier() : onglet === 'temperature' ? ecranTemperature() : onglet === 'cycle' ? ecranCycle() : ecranMontre();
+  $('#ecran').innerHTML = onglet === 'jour' ? ecranJour() : onglet === 'poids' ? ecranPoids() : onglet === 'bilan' ? ecranBilan() : onglet === 'sport' ? ecranSport() : onglet === 'calendrier' ? ecranCalendrier() : onglet === 'temperature' ? ecranTemperature() : onglet === 'cycle' ? ecranCycle() : onglet === 'soins' ? ecranSoins() : ecranMontre();
   $('#ecran').scrollTop = y;
   document.querySelectorAll('.onglets button').forEach(b => b.classList.toggle('actif', b.dataset.o === onglet));
 }
@@ -832,6 +847,7 @@ $('#ecran').addEventListener('click', e => {
   else if (b.dataset.cdr) { D.cycleInfo = D.cycleInfo || {}; D.cycleInfo.regles = Math.max(2, Math.min(10, ((D.cycleInfo.regles) || 5) + +b.dataset.cdr)); sauver(); dessiner(); }  else if (b.dataset.pdur) { poidsDur = +b.dataset.pdur; dessiner(); }
   else if (b.dataset.cyadd) { const k = ($('#cyDate') || {}).value || auj(); if (b.dataset.cyadd === 'r') { D.regles = [...new Set([...(D.regles || []), k])].sort(); toast('🩸 Règles ajoutées'); } else { D.ovuls = [...new Set([...(D.ovuls || []), k])].sort(); toast('🥚 Ovulation ajoutée'); } sauver(); dessiner(); }
   else if (b.dataset.cysup) { const t = b.dataset.cysup[0], k = b.dataset.cysup.slice(1); if (t === 'r') D.regles = (D.regles || []).filter(x => x !== k); else D.ovuls = (D.ovuls || []).filter(x => x !== k); sauver(); dessiner(); }
+  else if (b.dataset.soin) { soinVue = b.dataset.soin; dessiner(); }
   else if (b.dataset.tdur) { tempDur = +b.dataset.tdur; dessiner(); }
   else if (b.dataset.aller) { onglet = b.dataset.aller; $('#ecran').scrollTop = 0; dessiner(); }
   else if (b.dataset.nv) { nuitVue = b.dataset.nv; dessiner(); }
