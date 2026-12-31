@@ -1,7 +1,7 @@
 'use strict';
 /* Ma Santé — données gardées sur le téléphone (localStorage). */
 const CLE = 'sante-v1';
-const VERSION = '6.1';
+const VERSION = '6.2';
 const nomAppli = p => /withings/.test(p) ? 'Withings' : /clue/.test(p) ? 'Clue' : /shealth|samsung/.test(p) ? 'Samsung Health' : /google|fit/.test(p) ? 'Google' : p === 'android' ? 'le téléphone' : p.split('.').pop();
 const FATIGUE = [['😄', 'En forme'], ['🙂', 'Bien'], ['😐', 'Moyen'], ['😩', 'Fatiguée'], ['😴', 'Épuisée']];
 if (localStorage.getItem(CLE) && !JSON.parse(localStorage.getItem(CLE)).hc) { const v = JSON.parse(localStorage.getItem(CLE)); v.hc = v.montre; localStorage.setItem(CLE, JSON.stringify(v)); }
@@ -428,39 +428,44 @@ function phaseDuJour(k) {
 const SOINS = {
   cheveux: { nom: 'Cheveux', e: '💇‍♀️', c: 'linear-gradient(135deg,#B56BFF,#FF7FB0)',
     routine: [
-      { moment: 'Avant le lavage · 1 fois par semaine', etapes: [
-        'Longueurs sèches : quelques gouttes d\'huile d\'amande douce So\'Bio, 30 minutes.',
-        'Racines grasses : sérum violet Cien sur le cuir chevelu, en suivant le temps indiqué sur le flacon.'] },
+      { moment: 'Règle de base · cheveux bouclés, très fins, poreux', etapes: [
+        'Petites quantités : trop de produit aplatit les boucles fines.',
+        'Soins sur les longueurs et les pointes seulement, jamais aux racines.',
+        'Eau tiède, puis dernier rinçage plus frais.'] },
       { moment: 'Lavage habituel', etapes: [
         'Shampoing Garnier Méthode Boucles (étape 1), sur le cuir chevelu seulement.',
-        'Après-shampoing KeraCare Humecto sur les longueurs, démêler, rincer.'] },
+        'Après-shampoing KeraCare Humecto : une noisette sur les longueurs, démêler, bien rincer.'] },
       { moment: 'Lavage soin · 1 fois par semaine', etapes: [
         'Shampoing Garnier Méthode Boucles.',
-        'Masque Garnier Méthode Boucles (étape 2) à la place de l\'après-shampoing. Temps de pose : celui du pot.',
-        '1 fois sur 2, si les longueurs cassent : masque Pantene Keratin à la place.'] },
-      { moment: 'Lavages spéciaux · à la place du shampoing habituel', etapes: [
-        'Reflets jaunes (cheveux blonds ou méchés) : Fanola No Yellow, avec des gants, 1 minute la première fois, bien rincer, puis masque. Toutes les 1 à 2 semaines.',
-        'Racines lourdes : Ultra Doux 5 plantes, toutes les 2 semaines. Pas la même semaine que Fanola.'] },
-      { moment: 'Après le lavage · cheveux essorés', etapes: [
-        'Revlon Equave boucles : agiter, vaporiser, démêler. Ne pas rincer.',
-        'Sérum Redken sur les longueurs et les pointes. Ne pas rincer.',
-        'Avant un séchage chaud : spray Franck Provost (protège de la chaleur).',
-        'Pour finir : 1 pression d\'huile Fino sur les pointes.'] },
+        'À la place de l\'après-shampoing, une semaine sur deux : masque Garnier Méthode Boucles (étape 2), puis masque Pantene Keratin la semaine suivante.',
+        'Une noix suffit. Temps de pose : celui du pot. Bien rincer.'] },
+      { moment: 'Après le lavage · cheveux humides', etapes: [
+        'Presser dans une serviette douce ou un t-shirt en coton, sans frotter.',
+        'Revlon Equave boucles : agiter, 3 ou 4 pulvérisations, démêler. Ne pas rincer.',
+        'Sérum Redken : une petite dose sur les longueurs et les pointes, puis froisser. Ne pas rincer.',
+        'Avant un séchage chaud : spray Franck Provost (protège de la chaleur). Air tiède, avec un diffuseur.',
+        'Cheveux secs : une demi-pression d\'huile Fino sur les pointes, seulement si elles frisottent.'] },
       { moment: 'Les jours sans lavage', etapes: [
-        'Boucles à réveiller : spray Garnier Raviveur (étape 4), froisser avec les mains.',
-        'Le soir, si les pointes sont sèches : un peu de sérum Redken.',
-        'Racines à fortifier : sérum rouge Cien sur le cuir chevelu, en suivant le flacon. Pas le même jour que le sérum violet.'] },
+        'Spray Garnier Raviveur (étape 4), froisser avec les mains.',
+        'Le soir, si les pointes sont sèches : une goutte de sérum Redken.'] },
+      { moment: 'De temps en temps', etapes: [
+        'Reflets jaunes (cheveux blonds ou méchés) : Fanola No Yellow, avec des gants, 1 minute au plus. Les cheveux poreux prennent vite le violet. Masque ensuite. Toutes les 2 semaines au maximum.',
+        'Boucles lourdes ou ternes : Ultra Doux 5 plantes, 1 fois par mois, puis masque.',
+        'Pointes très sèches : 3 ou 4 gouttes d\'huile d\'amande douce, 20 minutes avant le shampoing.',
+        'Volume aux racines : sérum rouge Cien sur le cuir chevelu, en suivant le flacon.'] },
       { moment: 'À ne pas cumuler le même jour', etapes: [
         'Une seule huile : Fino ou Kérastase.',
         'Un seul démêlant : Revlon ou Wella.',
         'Un seul masque ou après-shampoing.'] },
-      { moment: 'À finir un par un, sans racheter', etapes: [
-        'Klorane Mangue, Klorane Figuier de Barbarie et Herbal Essences Argan : à la place du shampoing Garnier Boucles.',
-        'Ultra Doux Eau de riz et Pantene Smooth & Sleek : pour les jours de coiffure lisse.'] },
+      { moment: 'Moins adaptés à ces cheveux', etapes: [
+        'Risquent d\'alourdir : Klorane Mangue, baume Yves Rocher, huile Kérastase. En très petite quantité.',
+        'Lissants, détendent les boucles : Ultra Doux Eau de riz, Pantene Smooth & Sleek. Pour les jours de coiffure lisse.',
+        'Pour racines grasses : sérum violet Cien. Seulement en cas de besoin.',
+        'À finir à la place du shampoing Garnier Boucles : Klorane Figuier de Barbarie, Herbal Essences Argan.'] },
     ],
     produits: [
       { type: 'Shampoings', nom: 'Fructis Méthode Boucles, étape 1', marque: 'Garnier', usage: 'Hydrate les boucles. Sans sulfate ni silicone. Le shampoing principal.' },
-      { type: 'Shampoings', nom: 'No Yellow', marque: 'Fanola', usage: 'Violet, neutralise les reflets jaunes. Avec des gants.' },
+      { type: 'Shampoings', nom: 'No Yellow', marque: 'Fanola', usage: 'Violet, neutralise les reflets jaunes. Avec des gants, 1 minute au plus.' },
       { type: 'Shampoings', nom: 'Ultra Doux Détox 5 plantes', marque: 'Garnier', usage: 'Purifie le cuir chevelu.' },
       { type: 'Shampoings', nom: 'Shampoing à la Mangue', marque: 'Klorane', usage: 'Nourrit les cheveux secs.' },
       { type: 'Shampoings', nom: 'Désaltérant au Figuier de Barbarie', marque: 'Klorane', usage: 'Pour cheveux déshydratés et ternes.' },
@@ -468,15 +473,15 @@ const SOINS = {
       { type: 'Shampoings', nom: 'Ultra Doux Eau de riz & amidon', marque: 'Garnier', usage: 'Lissant, pour cheveux longs.' },
       { type: 'Shampoings', nom: 'Smooth & Sleek', marque: 'Pantene', usage: 'Lissant.' },
       { type: 'Après-shampoings et masques', nom: 'Humecto Creme Conditioner', marque: 'KeraCare', usage: 'Après-shampoing hydratant, démêle. À rincer.' },
-      { type: 'Après-shampoings et masques', nom: 'Masque Méthode Boucles, étape 2', marque: 'Garnier Fructis', usage: 'Hydrate les boucles. 1 fois par semaine.' },
-      { type: 'Après-shampoings et masques', nom: 'Keratin Protect Mask', marque: 'Pantene', usage: 'Pour longueurs abîmées.' },
+      { type: 'Après-shampoings et masques', nom: 'Masque Méthode Boucles, étape 2', marque: 'Garnier Fructis', usage: 'Hydrate les boucles. Une semaine sur deux.' },
+      { type: 'Après-shampoings et masques', nom: 'Keratin Protect Mask', marque: 'Pantene', usage: 'Renforce les longueurs poreuses. Une semaine sur deux.' },
       { type: 'Après-shampoings et masques', nom: 'Baume disciplinant Réparation', marque: 'Yves Rocher', usage: 'Pour cheveux abîmés et cassants. Suivre le mode d\'emploi du tube.' },
       { type: 'Sprays et sérums sans rinçage', nom: 'Equave spécial boucles', marque: 'Revlon Professional', usage: 'Démêle et définit les boucles. Agiter avant.' },
       { type: 'Sprays et sérums sans rinçage', nom: 'Elements Renewing Leave-in Spray', marque: 'Wella', usage: 'Démêlant à l\'aloe vera. En alternance avec Revlon.' },
       { type: 'Sprays et sérums sans rinçage', nom: 'Raviveur de boucles, étape 4', marque: 'Garnier Fructis', usage: 'Entre deux lavages.' },
       { type: 'Sprays et sérums sans rinçage', nom: 'Acidic Bonding Concentrate 24/7', marque: 'Redken', usage: 'Répare les longueurs. Jour ou nuit, cheveux humides ou secs.' },
       { type: 'Sprays et sérums sans rinçage', nom: 'Spray Brillance 5-en-1', marque: 'Franck Provost', usage: 'Avant le sèche-cheveux : protège de la chaleur, anti-frisottis.' },
-      { type: 'Huiles', nom: 'Hair Oil Serum Airy Smooth', marque: 'Fino', usage: '1 à 2 pressions sur les pointes.' },
+      { type: 'Huiles', nom: 'Hair Oil Serum Airy Smooth', marque: 'Fino', usage: 'Une demi-pression sur les pointes.' },
       { type: 'Huiles', nom: 'Elixir Ultime, l\'huile originale', marque: 'Kérastase', usage: 'Sur les pointes, pour la brillance.' },
       { type: 'Huiles', nom: 'Huile d\'amande douce', marque: 'So\'Bio étic', usage: 'En bain d\'huile avant le lavage.' },
       { type: 'Cuir chevelu', nom: 'Sérum Hydra Purifying (violet)', marque: 'Cien Vital Hair', usage: 'Acide salicylique. Pour racines grasses. À éviter si le cuir chevelu est irrité.' },
