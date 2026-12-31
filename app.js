@@ -1,7 +1,7 @@
 'use strict';
 /* Ma Santé — données gardées sur le téléphone (localStorage). */
 const CLE = 'sante-v1';
-const VERSION = '7.1';
+const VERSION = '7.2';
 const nomAppli = p => /withings/.test(p) ? 'Withings' : /healthconnect/.test(p) ? 'le téléphone' : /shealth|samsung/.test(p) ? 'Samsung Health' : /google|fit/.test(p) ? 'Google' : p === 'android' ? 'le téléphone' : p.split('.').pop();
 const FATIGUE = [['😄', 'En forme'], ['🙂', 'Bien'], ['😐', 'Moyen'], ['😩', 'Fatiguée'], ['😴', 'Épuisée']];
 if (localStorage.getItem(CLE) && !JSON.parse(localStorage.getItem(CLE)).hc && JSON.parse(localStorage.getItem(CLE)).montre) { const v = JSON.parse(localStorage.getItem(CLE)); v.hc = v.montre; localStorage.setItem(CLE, JSON.stringify(v)); }
@@ -216,7 +216,7 @@ function alerteTemp() {
   if (H.etat === 'absent') return bloc('Santé Connect est désactivé sur le téléphone.', '<button class="btn" data-hc="ouvrir">Ouvrir Santé Connect</button>');
   if (H.etat === 'erreur') return bloc('Santé Connect ne répond pas : ' + esc(H.message || 'erreur inconnue') + '.', '<button class="btn" data-hc="relire">Relire</button>');
   const autres = (H.origines || []).includes('com.withings.wiscale2');
-  return bloc((autres ? 'L\'appli Withings envoie ses autres mesures au téléphone, mais pas la température.' : 'L\'appli Withings n\'envoie plus rien au téléphone.') + ' Dans l\'appli Withings : onglet Partager, puis Santé Connect, et tout autoriser.', '<button class="btn" data-hc="withings">Ouvrir Withings</button>');
+  return bloc((autres ? 'L\'appli Withings envoie ses autres mesures au téléphone, mais pas la température.' : 'L\'appli Withings n\'envoie plus rien au téléphone.') + ' Dans l\'appli Withings : Profil, roue dentée en haut à droite, « Exporter les données de santé vers Health Connect », Suivant, puis tout autoriser.', '<button class="btn" data-hc="withings">Ouvrir Withings</button>');
 }
 
 /* ---------- Écran Poids ---------- */
@@ -3417,7 +3417,7 @@ function donneesJour() {
   Object.keys(SJ).forEach(k => { if (SJ[k].pas) pas[k] = SJ[k].pas; });
   const ent = v => Math.round(v).toLocaleString('fr-FR');
   return {
-    t: { v: tempsParJour(), u: '°C', d: 2, trou: 2, ech: v => virg(v, 2) + '°' }, p: { v: poidsParJour(), u: 'kg', d: 1, trou: 1e4, ech: v => virg(v, 1) + ' kg' },
+    t: { v: tempsParJour(), u: '°C', d: 2, trou: 2, ech: v => virg(v, 1) + '°' }, p: { v: poidsParJour(), u: 'kg', d: 1, trou: 1e4, ech: v => virg(v, 1) + ' kg' },
     e: { v: nuit, u: 'h', d: 1, trou: 2, dire: v => hm(v * 36e5), ech: v => hm(v * 36e5) }, r: { v: coeur, u: 'bpm', d: 0, trou: 2, ech: v => ent(v) + ' bpm' }, s: { v: pas, u: 'pas', d: 0, trou: 2, ech: v => ent(v) + ' pas' },
     f: { v: D.fatigue, u: '', d: 0, trou: 2, bornes: [1, 5], dire: v => FATIGUE[v - 1][0] + ' ' + FATIGUE[v - 1][1], ech: v => FATIGUE[Math.round(v) - 1][1] } };
 }
@@ -3429,6 +3429,11 @@ const trait = c => `stroke="${c.c}" stroke-width="${c.t === 'points' ? 2.9 : 2.1
 const extrait = c => `<svg class="ech" width="40" height="12" viewBox="0 0 40 12"><path d="M3 6H37" fill="none" ${trait(c)}/></svg>`;
 let styleVu = null;
 const reglage = c => `<section class="g-style"><p>${PALETTE.map(h => `<button data-scoul="${c.id}:${h}" class="${h === c.c ? 'choisi' : ''}" style="background:${h}" aria-label="Couleur"></button>`).join('')}</p><p class="g-traits">${Object.keys(TRAITS).map(t => `<button data-strait="${c.id}:${t}" class="${t === c.t ? 'choisi' : ''}">${extrait({ c: c.c, t })}<small>${TRAITS[t][0]}</small></button>`).join('')}</p></section>`;
+const PAS = { t: [.1, .2, .5, 1, 2], p: [.5, 1, 2, 5, 10, 20], e: [.5, 1, 2, 3, 6], r: [1, 2, 5, 10, 25, 50], s: [250, 500, 1000, 2000, 2500, 5000, 10000, 20000] };
+function bornesRondes(id, min, max) {
+  for (const p of PAS[id]) { let n = Math.floor(min / p + 1e-6); if ((n + 4) * p >= max - 1e-6) { while (n > 0 && (n + 4) * p - max - (min - n * p) > p) n--; return [n * p, (n + 4) * p]; } }
+  return [min, max];
+}
 function traceJours(nb, choisies, W, Hmin, fixe) {
   choisies = choisies.map(styleDe);
   const jours = [...Array(nb)].map((_, i) => aJour(auj(), i - nb + 1)), T = donneesJour(), regles = joursRegles(), date = (k, o) => new Date(k + 'T12:00').toLocaleDateString('fr-FR', o);
@@ -3454,7 +3459,7 @@ function traceJours(nb, choisies, W, Hmin, fixe) {
   pleines.forEach(c => {
     const S = T[c.id], pts = jours.map((k, i) => S.v[k] == null ? null : [i, S.v[k]]).filter(Boolean), vals = pts.map(p => p[1]);
     let lo = Math.min(...vals), hi = Math.max(...vals);
-    if (S.bornes) [lo, hi] = S.bornes; else { const mg = Math.max((hi - lo) * .12, { t: .1, s: 300, r: 2 }[c.id] || .4); lo = c.id === 's' ? Math.max(0, lo - mg) : lo - mg; hi += mg; }
+    if (S.bornes) [lo, hi] = S.bornes; else [lo, hi] = bornesRondes(c.id, lo, hi);
     const Y = v => haut + (hi - v) / (hi - lo) * h; echelle(c.c, GR.map(f => S.ech(hi - (hi - lo) * f)));
     let dd = ''; pts.forEach((p, n) => { dd += `${n && p[0] - pts[n - 1][0] <= S.trou ? 'L' : 'M'}${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)} `; });
     g += `<path d="${dd}" fill="none" ${trait(c)}/>` + pts.map(p => `<circle cx="${X(p[0]).toFixed(1)}" cy="${Y(p[1]).toFixed(1)}" r="${rayon}" fill="${c.c}"/>`).join('');
