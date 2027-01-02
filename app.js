@@ -1,7 +1,7 @@
 'use strict';
 /* Ma Santé — données gardées sur le téléphone (localStorage). */
 const CLE = 'sante-v1';
-const VERSION = '7.4';
+const VERSION = '7.5';
 const nomAppli = p => /withings/.test(p) ? 'Withings' : /healthconnect/.test(p) ? 'le téléphone' : /shealth|samsung/.test(p) ? 'Samsung Health' : /google|fit/.test(p) ? 'Google' : p === 'android' ? 'le téléphone' : p.split('.').pop();
 const FATIGUE = [['😄', 'En forme'], ['🙂', 'Bien'], ['😐', 'Moyen'], ['😩', 'Fatiguée'], ['😴', 'Épuisée']];
 if (localStorage.getItem(CLE) && !JSON.parse(localStorage.getItem(CLE)).hc && JSON.parse(localStorage.getItem(CLE)).montre) { const v = JSON.parse(localStorage.getItem(CLE)); v.hc = v.montre; localStorage.setItem(CLE, JSON.stringify(v)); }
@@ -299,6 +299,7 @@ function ecranMontre() {
     ${ligne('⌚', 'Compte Withings', D.withingsEtat === 'ok' ? ('connecté · ' + (D.withings ? D.withings.sommeil.length + ' nuits' : 'lecture…')) : D.withingsEtat === 'connexion' ? 'connexion en cours…' : D.withingsEtat === 'erreur' ? 'erreur : ' + (D.withingsMsg || '') + ' · reconnectez' : 'pas connecté', D.withingsEtat === 'ok', D.withingsEtat === 'ok' ? '' : '<button class="cx-b" id="wConnecter">Connecter</button>')}
     <div style="padding:4px 16px 14px"><button class="btn violet" id="actualiser">Tout synchroniser maintenant</button></div>
     <p class="petit">Version ${VERSION} · ${ok ? 'ont écrit dans Santé Connect : ' + ([...new Set(orig.map(nomAppli))].join(', ') || 'personne') : ''}</p></section>`;
+  coeurs(); if (coeurDiffere) html += `<p class="petit">Cœur de la journée : le compte Withings ne donne pas les mêmes chiffres que le site. Nouveaux jours non ajoutés.</p>`;
   if (!ok) return html;
   // Sommeil : regroupé par nuit (jour du réveil)
   const nuits = {};
@@ -368,7 +369,7 @@ function carteNuit(k) {
         ${ligne('Réveils', i.wakeupcount)}
         ${ligne('Efficacité', i.sleep_efficiency != null ? Math.round(i.sleep_efficiency * (i.sleep_efficiency <= 1 ? 100 : 1)) + ' %' : null)}
         ${ligne('Score de sommeil', i.sleep_score)}
-        ${ligne('Cœur moyen', i.hr_average || ((D.coeur || {})[k] || [])[1] ? (i.hr_average || D.coeur[k][1]) + ' bpm' : null)}
+        ${ligne('Cœur moyen', i.hr_average || (coeurs()[k] || [])[1] ? (i.hr_average || coeurs()[k][1]) + ' bpm' : null)}
         ${ligne('Cœur minimum', i.hr_min ? i.hr_min + ' bpm' : null)}
         ${ligne('Respiration', i.rr_average ? i.rr_average + ' /min' : null)}</div>`;
     }
@@ -433,7 +434,7 @@ function ficheJour(k, dl, h, estRegle) {
       ${ligne('⚖️ Poids', pj[k] ? virg(pj[k], 1) + ' kg' : '')}
       ${ligne('🌡️ Température', tj != null ? virg(tj, 2) + ' °C' : '')}
       ${ligne('🛏️ Nuit', n ? `${hm(n.dort)} · ${new Date(n.d).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })} → ${new Date(n.f).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}` : '')}
-      ${ligne('❤️ Cœur', [[0, 'jour'], [1, 'nuit']].map(([n, l]) => ((D.coeur || {})[k] || [])[n] ? `${l} ${D.coeur[k][n]}` : '').filter(Boolean).join(' · ') + ((D.coeur || {})[k] ? ' bpm' : ''))}
+      ${ligne('❤️ Cœur', [[0, 'jour'], [1, 'nuit']].map(([n, l]) => (coeurs()[k] || [])[n] ? `${l} ${coeurs()[k][n]}` : '').filter(Boolean).join(' · ') + (coeurs()[k] ? ' bpm' : ''))}
       ${ligne('🔋 Fatigue', fat ? FATIGUE[fat - 1][1] : '')}
       ${ligne('🍽️ Repas', [lst('matin'), lst('midi'), lst('soir')].filter(Boolean).join(' · '))}
       ${ligne('💧 Boissons', lst('boire'))}
@@ -495,6 +496,21 @@ window.recevoirClue = txt => {
   D.regles = [...new Set((D.regles || []).concat([...jours]))].sort();
   sauver(); dessiner(); toast(`🩸 Clue : ${jours.size} jours de règles importés`);
 };
+// Cœur jour par jour : [jour, nuit, minutes en zone normale, modérée, rapide, pointe]. Historique du site Withings, puis compte Withings pour la suite.
+const SANS = {}; let coeurMemo = [], coeurDiffere = false;
+function coeurs() {
+  const H = D.coeur || SANS, W = (D.withings && D.withings.coeur) || SANS;
+  if (coeurMemo[0] === H && coeurMemo[1] === W) return coeurMemo[2];
+  // Sécurité : sur les jours connus des deux côtés, les deux chiffres doivent être les mêmes, sinon rien n'est mélangé
+  const e = Object.keys(W).filter(k => H[k] && H[k][0]).sort().slice(-60).map(k => Math.abs(W[k][0] - H[k][0])).sort((x, y) => x - y);
+  coeurDiffere = e.length >= 10 && e[e.length >> 1] > 1;
+  const R = Object.assign({}, H);
+  if (!coeurDiffere) {
+    const N = {}; (D.withings && D.withings.sommeil || []).forEach(s => { const k = cle(new Date(s.f)); if (s.info && s.info.hr_average) N[k] = s.info.hr_average; });
+    Object.keys(W).forEach(k => { if (R[k] && R[k][0]) return; const z = W[k].slice(1).map(s => Math.round(s / 60)); R[k] = [W[k][0], (R[k] || [])[1] || N[k] || null].concat(z.some(Boolean) ? z : []); });
+  }
+  coeurMemo = [H, W, R]; return R;
+}
 window.recevoirWithings = txt => {
   const o = JSON.parse(txt);
   if (o.etat === 'ok') { D.withings = o; D.withingsEtat = 'ok'; }
@@ -3496,7 +3512,7 @@ function poidsParJour() {
 }
 // Toutes les données jour par jour, valeurs exactes. « trou » : au-delà, les points ne sont plus reliés. « ech » : texte de l'échelle.
 function donneesJour() {
-  const N = nuitsParJour(), nuit = {}, coeur = {}, coeurJ = {}, pas = {}, C = D.coeur || {}, SJ = (D.montre && D.montre.sportJours) || {};
+  const N = nuitsParJour(), nuit = {}, coeur = {}, coeurJ = {}, pas = {}, C = coeurs(), SJ = (D.montre && D.montre.sportJours) || {};
   Object.keys(N).forEach(k => { const n = detailNuit(N[k]); nuit[k] = n.dort / 36e5; if (n.info && n.info.hr_average) coeur[k] = n.info.hr_average; });
   Object.keys(C).forEach(k => { if (C[k][0]) coeurJ[k] = C[k][0]; if (C[k][1] && !coeur[k]) coeur[k] = C[k][1]; });
   Object.keys(SJ).forEach(k => { if (SJ[k].pas) pas[k] = SJ[k].pas; });
@@ -3616,7 +3632,7 @@ const TYPES_HC = { 56: 'Course', 57: 'Course', 48: 'Pilates', 45: 'Roller', 79: 
 // Cœur vu par la montre : [jour, nuit, minutes en zone normale, modérée, rapide, pointe]
 const ZONES = [['Normale', '#CBD7DB'], ['Modérée', '#A5C0B2'], ['Rapide', '#DBCDA5'], ['Pointe', '#CAA6A1']];
 function carteCoeur(k) {
-  const c = (D.coeur || {})[k]; if (!c) return '';
+  const c = coeurs()[k]; if (!c) return '';
   const z = c.slice(2), tot = z.reduce((x, y) => x + y, 0), ligne = (l, v) => `<div class="ligne"><span>${l}</span><b>${v}</b></div>`;
   return `<section class="carte"><div class="carte-tete"><div class="pastille" style="background:#F7E9E6">❤️</div><h2>Mon cœur</h2></div>
     ${tot ? `<div class="phases">${ZONES.map((o, i) => z[i] ? `<i style="width:${z[i] / tot * 100}%;background:${o[1]}"></i>` : '').join('')}</div>` : ''}
