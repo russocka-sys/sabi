@@ -1,14 +1,14 @@
 'use strict';
 /* Ma Santé — données gardées sur le téléphone (localStorage). */
 const CLE = 'sante-v1';
-const VERSION = '7.6';
+const VERSION = '7.7';
 const nomAppli = p => /withings/.test(p) ? 'Withings' : /healthconnect/.test(p) ? 'le téléphone' : /shealth|samsung/.test(p) ? 'Samsung Health' : /google|fit/.test(p) ? 'Google' : p === 'android' ? 'le téléphone' : p.split('.').pop();
 const FATIGUE = [['😄', 'En forme'], ['🙂', 'Bien'], ['😐', 'Moyen'], ['😩', 'Fatiguée'], ['😴', 'Épuisée']];
 if (localStorage.getItem(CLE) && !JSON.parse(localStorage.getItem(CLE)).hc && JSON.parse(localStorage.getItem(CLE)).montre) { const v = JSON.parse(localStorage.getItem(CLE)); v.hc = v.montre; localStorage.setItem(CLE, JSON.stringify(v)); }
 const D = Object.assign({ entrees: [], poids: [], montre: null, fatigue: {}, ecran: { jours: {} }, sport: [] }, JSON.parse(localStorage.getItem(CLE) || '{}'));
 // Vos saisies (repas, médicaments, poids, fatigue, sport, règles) sont gardées à part des données de la montre,
 // qui sont trop volumineuses : un trop-plein ne doit jamais empêcher d'enregistrer vos saisies.
-const MONTRE = ['montre', 'hc', 'withings', 'coeur', 'tempsN', 'coeurS'];
+const MONTRE = ['montre', 'hc', 'withings', 'coeur', 'tempsN', 'coeurS', 'coeurW'];
 try { const m = JSON.parse(localStorage.getItem('sante-montre') || '{}'); MONTRE.forEach(k => { if (m[k]) D[k] = m[k]; }); } catch (e) {}
 // Enregistrement. Chaque saisie est inscrite tout de suite, une par une, avec l'heure de sa dernière modification.
 // À l'ouverture, toutes les copies du téléphone sont réunies saisie par saisie, la plus récente l'emporte : rien n'est
@@ -66,7 +66,8 @@ function reunir(copies) {
 }
 function reprendre() {
   const premier = !D.relu;
-  Promise.all([lireCopie('perso'), lireCopie('montre'), lireSerie('s:'), premier ? lireSerie('jour:') : [], lireCopie('coeur'), lireCopie('tempsN'), lireCopie('coeurS')]).then(([p, m, S, J, C, N, CS]) => {
+  Promise.all([lireCopie('perso'), lireCopie('montre'), lireSerie('s:'), premier ? lireSerie('jour:') : [], lireCopie('coeur'), lireCopie('tempsN'), lireCopie('coeurS'), lireCopie('coeurW')]).then(([p, m, S, J, C, N, CS, CW]) => {
+    if (CW && !D.coeurW) D.coeurW = JSON.parse(CW);
     if (C && !D.coeur) { D.coeur = JSON.parse(C); D.coeurS = CS ? JSON.parse(CS) : null; }
     if (N && !D.tempsN) D.tempsN = JSON.parse(N);
     p = p && JSON.parse(p); m = m && JSON.parse(m);
@@ -79,7 +80,7 @@ function reprendre() {
     if (premier) mettre(Object.entries(plat(D)).map(([k, v]) => ['s:' + k, { v, t: D.trace[k] || 1 }])).catch(() => {});
     if (m && !montreRecue) ['hc', 'withings'].forEach(k => { if (m[k]) D[k] = m[k]; });
     copieLue = true;
-  }).catch(e => console.warn('copies', e)).then(() => { try { fusion(); } catch (e) {} ecrire(); if (hcVu) suivreAcces(hcVu); dessiner(); rendre(); });
+  }).catch(e => console.warn('copies', e)).then(() => { try { fusion(); } catch (e) {} ecrire(); if (hcVu) suivreAcces(hcVu); dessiner(); rendre(); lireSuite(); });
 }
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -499,17 +500,17 @@ window.recevoirClue = txt => {
 // Cœur jour par jour : [jour, nuit, minutes en zone normale, modérée, rapide, pointe]. Historique du site Withings, puis compte Withings pour la suite.
 const SANS = {}; let coeurMemo = [], coeurDiffere = false;
 function coeurs() {
-  const H = D.coeur || SANS, W = (D.withings && D.withings.coeur) || SANS;
-  if (coeurMemo[0] === H && coeurMemo[1] === W) return coeurMemo[2];
+  const H = D.coeur || SANS, W = (D.withings && D.withings.coeur) || SANS, X = (D.coeurW && D.coeurW.jours) || SANS;
+  if (coeurMemo[0] === H && coeurMemo[1] === W && coeurMemo[3] === X) return coeurMemo[2];
   // Sécurité : sur les jours connus des deux côtés, les deux chiffres doivent être les mêmes, sinon rien n'est mélangé
   const e = Object.keys(W).filter(k => H[k] && H[k][0]).sort().slice(-60).map(k => Math.abs(W[k][0] - H[k][0])).sort((x, y) => x - y);
   coeurDiffere = e.length >= 10 && e[e.length >> 1] > 1;
-  const R = Object.assign({}, H);
+  const R = Object.assign({}, X, H);
   if (!coeurDiffere) {
     const N = {}; (D.withings && D.withings.sommeil || []).forEach(s => { const k = cle(new Date(s.f)); if (s.info && s.info.hr_average) N[k] = s.info.hr_average; });
     Object.keys(W).forEach(k => { if (R[k] && R[k][0]) return; const z = W[k].slice(1).map(s => Math.round(s / 60)); R[k] = [W[k][0], (R[k] || [])[1] || N[k] || null].concat(z.some(Boolean) ? z : []); });
   }
-  coeurMemo = [H, W, R]; return R;
+  coeurMemo = [H, W, R, X]; return R;
 }
 window.recevoirWithings = txt => {
   const o = JSON.parse(txt);
@@ -520,7 +521,7 @@ window.recevoirWithings = txt => {
   // On relit donc une fois avant d'annoncer une erreur.
   if (o.etat === 'erreur' && !recevoirWithings.essai) { recevoirWithings.essai = true; D.withingsEtat = 'connexion'; setTimeout(() => Sante.withingsLire(), 3000); dessiner(); return; }
   if (o.etat === 'ok' || o.etat === 'non') recevoirWithings.essai = false;
-  D.withingsMsg = o.etat === 'erreur' ? (o.message || 'lecture impossible') : ''; if (o.etat === 'ok') setTimeout(rendre);
+  D.withingsMsg = o.etat === 'erreur' ? (o.message || 'lecture impossible') : ''; if (o.etat === 'ok') setTimeout(() => { rendre(); lireSuite(); });
   if (o.etat === 'erreur') toast('Withings : ' + (o.message || 'lecture impossible'));
   fusion(); garderMontre(); ecrire(); dessiner();
 };
@@ -743,6 +744,19 @@ async function rendre() {
     if (p || q) { sauver(); dessiner(); toast(p ? '🩸 Règles et saisies retrouvées' : '🌡️ Températures retrouvées'); }
   } catch (e) { console.warn('retour', e); }
   rendre.enCours = false;
+}
+// Cœur des derniers jours : petit fichier chiffré mis en ligne chaque soir. Un jour déjà reçu est corrigé s'il change, jamais retiré.
+async function lireSuite() {
+  if (!copieLue || lireSuite.enCours || !D.withings || !(D.withings.sommeil || []).length) return;
+  lireSuite.enCours = true;
+  try {
+    const r = await fetch('https://raw.githubusercontent.com/russocka-sys/sabi/main/suite.json?t=' + Date.now(), { cache: 'no-store' }), R = r.ok ? await r.json() : null, v = R && R.c.slice(0, 16);
+    if (v && (!D.coeurW || D.coeurW.v !== v)) {
+      const p = await ouvrirColis(R);
+      if (p && p.jours) { D.coeurW = { v, jours: Object.assign({}, D.coeurW && D.coeurW.jours, p.jours) }; mettre([['coeurW', JSON.stringify(D.coeurW)]]).catch(() => {}); dessiner(); }
+    }
+  } catch (e) { console.info('suite', e); }
+  lireSuite.enCours = false;
 }
 
 /* ---------- Écran Bilan : température × cycle × poids × fatigue ---------- */
